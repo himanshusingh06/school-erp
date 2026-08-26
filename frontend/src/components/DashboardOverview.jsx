@@ -1,0 +1,302 @@
+import React, { useState, useEffect } from "react"
+import { useOutletContext } from "react-router-dom"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "./ui/card"
+import { Input } from "./ui/input"
+import { Button } from "./ui/button"
+import NoticeBoard from "./NoticeBoard"
+
+const DashboardOverview = () => {
+  const { user, token } = useOutletContext()
+  
+  const [parentForm, setParentForm] = useState({ first_name: "", last_name: "", email: "", password: "" })
+  const [linkedParent, setLinkedParent] = useState(null)
+  const [isEditingParent, setIsEditingParent] = useState(false)
+  const [editParentForm, setEditParentForm] = useState({ first_name: "", last_name: "", email: "", phone: "" })
+  
+  const [children, setChildren] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [adminStats, setAdminStats] = useState({ users: 0, classes: 0, session: 'N/A' })
+  const [studentAttendancePct, setStudentAttendancePct] = useState(null)
+
+  const fetchLinkedParent = async () => {
+    try {
+      const res = await fetch("http://localhost:8000/students/my-parent", {
+        headers: { "Authorization": `Bearer ${token}` }
+      })
+      if (res.ok) {
+        const data = await res.json()
+        setLinkedParent(data)
+        setEditParentForm({ first_name: data.first_name, last_name: data.last_name, email: data.email, phone: data.phone || "" })
+      } else {
+        setLinkedParent(null)
+      }
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
+  const fetchStudentAttendance = async () => {
+    try {
+      const res = await fetch("http://localhost:8000/students/my-attendance", {
+        headers: { "Authorization": `Bearer ${token}` }
+      })
+      if (res.ok) {
+        const data = await res.json()
+        if (Array.isArray(data) && data.length > 0) {
+          const present = data.filter(a => a.status?.toLowerCase() === 'present').length;
+          const pct = ((present / data.length) * 100).toFixed(1);
+          setStudentAttendancePct(pct);
+        } else {
+          setStudentAttendancePct("0.0");
+        }
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  useEffect(() => {
+    if (user.role === "student") {
+      fetchLinkedParent()
+      fetchStudentAttendance()
+    } else if (user.role === "parent") {
+      setLoading(true)
+      fetch("http://localhost:8000/parents/children", {
+        headers: { "Authorization": `Bearer ${token}` }
+      })
+      .then(res => res.json())
+      .then(data => {
+        setChildren(Array.isArray(data) ? data : [])
+        setLoading(false)
+      })
+      .catch(console.error)
+    } else if (user.role === "admin") {
+      fetch("http://localhost:8000/admin/stats", {
+        headers: { "Authorization": `Bearer ${token}` }
+      })
+      .then(res => res.json())
+      .then(data => setAdminStats(data))
+      .catch(console.error)
+    }
+  }, [user, token])
+
+  const handleLinkParent = async (e) => {
+    e.preventDefault()
+    try {
+      const res = await fetch("http://localhost:8000/students/link-parent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        body: JSON.stringify(parentForm)
+      })
+      if (res.ok) {
+        alert("Parent account created and linked successfully!")
+        setParentForm({ first_name: "", last_name: "", email: "", password: "" })
+        fetchLinkedParent()
+      } else {
+        const error = await res.json()
+        alert(error.detail || "Error linking parent")
+      }
+    } catch (err) {
+      console.error(err)
+    }
+  }
+  
+  const handleEditParent = async (e) => {
+    e.preventDefault()
+    try {
+      const res = await fetch("http://localhost:8000/students/my-parent", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        body: JSON.stringify(editParentForm)
+      })
+      if (res.ok) {
+        alert("Parent updated successfully!")
+        setIsEditingParent(false)
+        fetchLinkedParent()
+      } else {
+        const error = await res.json()
+        alert(error.detail || "Error updating parent")
+      }
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-2xl font-semibold tracking-tight text-slate-900">Overview</h2>
+        <p className="text-sm text-slate-500">Your personalized academic dashboard.</p>
+      </div>
+
+      <NoticeBoard />
+
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <Card className="shadow-sm border-slate-200/60 bg-white/50 backdrop-blur-sm">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium text-slate-600">Role Identity</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-semibold text-slate-900 capitalize">{user.role}</div>
+            <p className="text-xs text-slate-500 mt-1">{user.email}</p>
+          </CardContent>
+        </Card>
+        
+        {user.role === "admin" && (
+          <>
+            <Card className="shadow-sm border-slate-200/60 bg-white/50 backdrop-blur-sm">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium text-slate-600">Total Users</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-semibold text-slate-900">{adminStats.users || 0}</div>
+              </CardContent>
+            </Card>
+            <Card className="shadow-sm border-slate-200/60 bg-white/50 backdrop-blur-sm">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium text-slate-600">Total Classes</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-semibold text-slate-900">{adminStats.classes || 0}</div>
+              </CardContent>
+            </Card>
+            <Card className="shadow-sm border-slate-200/60 bg-white/50 backdrop-blur-sm">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium text-slate-600">Active Session</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-xl font-semibold text-slate-900">{adminStats.session || 'N/A'}</div>
+              </CardContent>
+            </Card>
+          </>
+        )}
+
+        {user.role === "student" && studentAttendancePct !== null && (
+          <Card className="shadow-sm border-slate-200/60 bg-white/50 backdrop-blur-sm">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium text-slate-600">Attendance Percentage</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-slate-900">{studentAttendancePct}%</div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+      
+      {user.role === "student" && (
+        linkedParent ? (
+          <Card className="shadow-sm border-slate-200/50 mt-4 max-w-xl">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-lg text-slate-800">Linked Parent</CardTitle>
+                <CardDescription className="text-slate-500">Your parent's account information.</CardDescription>
+              </div>
+              <Button variant="outline" size="sm" onClick={() => setIsEditingParent(!isEditingParent)}>
+                {isEditingParent ? "Cancel" : "Edit"}
+              </Button>
+            </CardHeader>
+            <CardContent>
+              {isEditingParent ? (
+                <form onSubmit={handleEditParent} className="flex flex-col gap-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <label className="text-sm font-medium">First Name</label>
+                      <Input required value={editParentForm.first_name} onChange={e => setEditParentForm({...editParentForm, first_name: e.target.value})} placeholder="Jane" />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <label className="text-sm font-medium">Last Name</label>
+                      <Input required value={editParentForm.last_name} onChange={e => setEditParentForm({...editParentForm, last_name: e.target.value})} placeholder="Doe" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <label className="text-sm font-medium">Email</label>
+                      <Input required type="email" value={editParentForm.email} onChange={e => setEditParentForm({...editParentForm, email: e.target.value})} placeholder="parent@example.com" />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <label className="text-sm font-medium">Phone</label>
+                      <Input value={editParentForm.phone} onChange={e => setEditParentForm({...editParentForm, phone: e.target.value})} placeholder="123-456-7890" />
+                    </div>
+                  </div>
+                  <Button type="submit" className="mt-2 bg-blue-600 hover:bg-blue-700 text-white">Save Changes</Button>
+                </form>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <div className="text-lg font-medium">{linkedParent.first_name} {linkedParent.last_name}</div>
+                  <div className="text-sm text-slate-500">{linkedParent.email}</div>
+                  {linkedParent.phone && <div className="text-sm text-slate-500">{linkedParent.phone}</div>}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        ) : (
+          <Card className="shadow-sm border-slate-200/50 mt-4 max-w-xl">
+            <CardHeader>
+              <CardTitle className="text-lg text-slate-800">Link Parent Account</CardTitle>
+              <CardDescription className="text-slate-500">Create and link a parent account to your profile.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleLinkParent} className="flex flex-col gap-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-2">
+                    <label className="text-sm font-medium">First Name</label>
+                    <Input required value={parentForm.first_name} onChange={e => setParentForm({...parentForm, first_name: e.target.value})} placeholder="Jane" />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <label className="text-sm font-medium">Last Name</label>
+                    <Input required value={parentForm.last_name} onChange={e => setParentForm({...parentForm, last_name: e.target.value})} placeholder="Doe" />
+                  </div>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <label className="text-sm font-medium">Email</label>
+                  <Input required type="email" value={parentForm.email} onChange={e => setParentForm({...parentForm, email: e.target.value})} placeholder="parent@example.com" />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <label className="text-sm font-medium">Password</label>
+                  <Input required type="password" value={parentForm.password} onChange={e => setParentForm({...parentForm, password: e.target.value})} placeholder="••••••••" />
+                </div>
+                <Button type="submit" className="mt-2 bg-blue-600 hover:bg-blue-700 text-white">Create & Link Parent</Button>
+              </form>
+            </CardContent>
+          </Card>
+        )
+      )}
+
+      {user.role === "parent" && (
+        <Card className="shadow-sm border-slate-200/50 mt-4 max-w-xl">
+          <CardHeader>
+            <CardTitle className="text-lg text-slate-800">My Children Summary</CardTitle>
+            <CardDescription className="text-slate-500">Students linked to your account.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <div className="text-slate-500">Loading children...</div>
+            ) : children.length === 0 ? (
+              <div className="text-slate-500">No children linked to this account yet.</div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {children.map(child => (
+                  <div key={child.id} className="flex justify-between items-center p-3 border border-slate-100 rounded-md bg-slate-50">
+                    <span className="font-medium text-slate-700">{child.first_name} {child.last_name}</span>
+                    <span className="text-xs text-slate-500">{child.email}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {user.role === "teacher" && (
+        <Card className="shadow-sm border-slate-200/50 mt-4 max-w-xl">
+          <CardHeader>
+            <CardTitle className="text-lg text-slate-800">Welcome Teacher</CardTitle>
+            <CardDescription className="text-slate-500">Manage your classes and students from the sidebar.</CardDescription>
+          </CardHeader>
+        </Card>
+      )}
+    </div>
+  )
+}
+
+export default DashboardOverview
