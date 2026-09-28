@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, Integer, String, Enum, ForeignKey, Table
+from sqlalchemy import Boolean, Column, Integer, String, Enum, ForeignKey, Table, UniqueConstraint
 from sqlalchemy.orm import relationship
 from .database import Base
 import enum
@@ -16,6 +16,7 @@ class EnrollmentStatusEnum(str, enum.Enum):
     promoted = "promoted"
     repeated = "repeated"
     transferred = "transferred"
+    discontinued = "discontinued"
 
 class User(Base):
     __tablename__ = "users"
@@ -92,6 +93,7 @@ class StudentProfile(Base):
 
 class StudentSessionEnrollment(Base):
     __tablename__ = "student_session_enrollments"
+    __table_args__ = (UniqueConstraint('student_profile_id', 'session_id', name='uq_student_session'),)
     id = Column(Integer, primary_key=True, index=True)
     student_profile_id = Column(Integer, ForeignKey("student_profiles.id"), nullable=False)
     session_id = Column(Integer, ForeignKey("academic_sessions.id"), nullable=False)
@@ -120,19 +122,23 @@ class AttendanceRecord(Base):
     __tablename__ = "attendance_records"
     id = Column(Integer, primary_key=True, index=True)
     student_profile_id = Column(Integer, ForeignKey("student_profiles.id"), nullable=False)
+    session_id = Column(Integer, ForeignKey("academic_sessions.id"), nullable=True)
     date = Column(String, nullable=False)
     status = Column(String, nullable=False)  # Present, Absent
     remarks = Column(String, nullable=True)
     student_profile = relationship("StudentProfile")
+    session = relationship("AcademicSession")
 
 class ClassFeeConfig(Base):
     __tablename__ = "class_fee_configs"
     id = Column(Integer, primary_key=True, index=True)
     class_id = Column(Integer, ForeignKey("classrooms.id"), nullable=False)
+    session_id = Column(Integer, ForeignKey("academic_sessions.id"), nullable=True)
     title = Column(String, nullable=False)
     month = Column(String, nullable=False)  # format "YYYY-MM"
     due_date = Column(String, nullable=False)  # format "YYYY-MM-DD"
     classroom = relationship("ClassRoom")
+    session = relationship("AcademicSession")
     items = relationship("FeeConfigItem", back_populates="class_fee_config", cascade="all, delete-orphan")
 
 class FeeConfigItem(Base):
@@ -196,9 +202,11 @@ class TeacherClassSubject(Base):
     teacher_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     class_id = Column(Integer, ForeignKey("classrooms.id"), nullable=False)
     subject_id = Column(Integer, ForeignKey("subjects.id"), nullable=False)
+    session_id = Column(Integer, ForeignKey("academic_sessions.id"), nullable=True)
     teacher = relationship("User")
     classroom = relationship("ClassRoom")
     subject = relationship("Subject")
+    session = relationship("AcademicSession")
 
 class Exam(Base):
     __tablename__ = "exams"
@@ -225,12 +233,14 @@ class TimetableSlot(Base):
     class_id = Column(Integer, ForeignKey("classrooms.id"), nullable=False)
     subject_id = Column(Integer, ForeignKey("subjects.id"), nullable=False)
     teacher_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    session_id = Column(Integer, ForeignKey("academic_sessions.id"), nullable=True)
     day_of_week = Column(String, nullable=False)
     start_time = Column(String, nullable=False)
     end_time = Column(String, nullable=False)
     classroom = relationship("ClassRoom")
     subject = relationship("Subject")
     teacher = relationship("User")
+    session = relationship("AcademicSession")
 
 class Notice(Base):
     __tablename__ = "notices"
@@ -238,9 +248,11 @@ class Notice(Base):
     title = Column(String, nullable=False)
     content = Column(String, nullable=False)
     target_audience = Column(String, nullable=False, default="all")
+    session_id = Column(Integer, ForeignKey("academic_sessions.id"), nullable=True)
     created_at = Column(String, nullable=True, default=lambda: datetime.utcnow().isoformat())
     created_by = Column(Integer, ForeignKey("users.id"), nullable=False)
     author = relationship("User")
+    session = relationship("AcademicSession")
 
 class ExamTimetable(Base):
     __tablename__ = "exam_timetables"
@@ -248,6 +260,7 @@ class ExamTimetable(Base):
     title = Column(String, nullable=False)
     class_id = Column(Integer, ForeignKey("classrooms.id"), nullable=False)
     subject_id = Column(Integer, ForeignKey("subjects.id"), nullable=False)
+    session_id = Column(Integer, ForeignKey("academic_sessions.id"), nullable=True)
     exam_date = Column(String, nullable=False)
     start_time = Column(String, nullable=False)
     end_time = Column(String, nullable=False)
@@ -256,5 +269,7 @@ class ExamTimetable(Base):
     classroom = relationship("ClassRoom")
     subject = relationship("Subject")
     author = relationship("User")
+    session = relationship("AcademicSession")
+
 
 

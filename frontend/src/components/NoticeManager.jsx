@@ -7,9 +7,11 @@ import { Badge } from "./ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "./ui/sheet";
 import { Trash2, Plus, Edit, Megaphone, AlertCircle, CheckCircle } from "lucide-react";
+import { useSession } from "../context/SessionContext";
 
 const NoticeManager = () => {
   const { token } = useOutletContext();
+  const { getHeaders, selectedSessionId } = useSession();
   const [notices, setNotices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
@@ -26,7 +28,7 @@ const NoticeManager = () => {
     setLoading(true);
     try {
       const response = await fetch('http://localhost:8000/notices/', {
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: getHeaders()
       });
       if (response.ok) {
         const data = await response.json();
@@ -43,7 +45,7 @@ const NoticeManager = () => {
 
   useEffect(() => {
     fetchNotices();
-  }, [token]);
+  }, [token, selectedSessionId]);
 
   const resetForm = () => {
     setEditId(null);
@@ -66,7 +68,7 @@ const NoticeManager = () => {
     try {
       const response = await fetch(`http://localhost:8000/notices/${id}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: getHeaders()
       });
       if (response.ok) {
         setSuccess('Notice deleted successfully.');
@@ -104,10 +106,7 @@ const NoticeManager = () => {
 
       const response = await fetch(url, {
         method,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(payload)
       });
 

@@ -3,15 +3,17 @@ import { useOutletContext } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
 import { Badge } from './ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
+import { useSession } from '../context/SessionContext';
 
 const MyAttendance = () => {
   const { user, token } = useOutletContext();
+  const { getHeaders } = useSession();
   const [attendance, setAttendance] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetch("http://localhost:8000/students/my-attendance", {
-      headers: { "Authorization": `Bearer ${token}` }
+      headers: getHeaders()
     })
       .then(res => res.json())
       .then(data => {

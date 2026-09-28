@@ -6,15 +6,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { Button } from './ui/button';
 import { IndianRupee, FileText, Calendar, Clock, CheckCircle, AlertCircle } from 'lucide-react';
 import PrintReceipt from './PrintReceipt';
+import { useSession } from '../context/SessionContext';
 
 const MyFees = () => {
   const { user, token } = useOutletContext();
+  const { getHeaders } = useSession();
   const [fees, setFees] = useState([]);
   const [studentDetails, setStudentDetails] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   
-  // Print receipt overlay state
   const [activeReceipt, setActiveReceipt] = useState(null);
 
   const studentProfileId = user?.student_profile?.id;
@@ -28,18 +29,16 @@ const MyFees = () => {
 
     const fetchData = async () => {
       try {
-        // Fetch student detailed profile (to get class_name)
         const profileRes = await fetch("http://localhost:8000/students/my-profile", {
-          headers: { "Authorization": `Bearer ${token}` }
+          headers: getHeaders()
         });
         if (profileRes.ok) {
           const profileData = await profileRes.json();
           setStudentDetails(profileData);
         }
 
-        // Fetch student fees
         const feesRes = await fetch(`http://localhost:8000/fees/student/${studentProfileId}`, {
-          headers: { "Authorization": `Bearer ${token}` }
+          headers: getHeaders()
         });
         if (feesRes.ok) {
           const feesData = await feesRes.json();
@@ -57,7 +56,6 @@ const MyFees = () => {
     fetchData();
   }, [studentProfileId, token]);
 
-  // Extract all payments/receipts from the fee records
   const allPayments = [];
   fees.forEach(fee => {
     if (fee.payments && fee.payments.length > 0) {
@@ -70,7 +68,6 @@ const MyFees = () => {
     }
   });
 
-  // Sort payments by date descending
   allPayments.sort((a, b) => new Date(b.payment_date) - new Date(a.payment_date));
 
   if (loading) {
@@ -95,7 +92,6 @@ const MyFees = () => {
         <p className="text-slate-500">Track your billing summary, monthly fee allocations, and printable transaction history.</p>
       </div>
 
-      {/* Grid Summary Cards */}
       <div className="grid gap-4 md:grid-cols-3">
         {(() => {
           const totalPaid = fees.reduce((sum, f) => sum + (Number(f.paid_amount) || 0), 0);
@@ -138,7 +134,6 @@ const MyFees = () => {
         })()}
       </div>
 
-      {/* Fee Allocations Table */}
       <Card className="shadow-sm border-slate-200 bg-white">
         <CardHeader>
           <CardTitle>Fee Allocations & Invoices</CardTitle>
@@ -206,7 +201,6 @@ const MyFees = () => {
         </CardContent>
       </Card>
 
-      {/* Receipts Table */}
       <Card className="shadow-sm border-slate-200 bg-white">
         <CardHeader>
           <CardTitle>Receipts & Transaction History</CardTitle>
@@ -267,7 +261,6 @@ const MyFees = () => {
         </CardContent>
       </Card>
 
-      {/* Printable Receipt Overlay */}
       {activeReceipt && (
         <PrintReceipt
           student={activeReceipt.student}

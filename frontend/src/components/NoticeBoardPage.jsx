@@ -3,9 +3,11 @@ import { useOutletContext } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "./ui/card";
 import { Badge } from "./ui/badge";
 import { Megaphone, Calendar, Clock } from "lucide-react";
+import { useSession } from "../context/SessionContext";
 
 const NoticeBoardPage = () => {
   const { token } = useOutletContext();
+  const { getHeaders, selectedSessionId } = useSession();
   const [notices, setNotices] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -13,7 +15,7 @@ const NoticeBoardPage = () => {
     const fetchNotices = async () => {
       try {
         const res = await fetch("http://localhost:8000/notices/", {
-          headers: { "Authorization": `Bearer ${token}` }
+          headers: getHeaders()
         });
         if (res.ok) {
           const data = await res.json();
@@ -26,20 +28,20 @@ const NoticeBoardPage = () => {
       }
     };
     fetchNotices();
-  }, [token]);
+  }, [token, selectedSessionId]);
 
   return (
     <div className="flex flex-col gap-6 animate-in fade-in duration-500">
       <div className="flex flex-col gap-1">
         <h2 className="text-2xl font-semibold tracking-tight text-slate-900">Notice Board</h2>
-        <p className="text-sm text-slate-500">All announcements from the last 30 days.</p>
+        <p className="text-sm text-slate-500">All announcements for this session.</p>
       </div>
 
       {loading ? (
         <div className="text-slate-500 py-10 animate-pulse text-center">Loading notices...</div>
       ) : notices.length === 0 ? (
         <Card className="shadow-sm border-slate-200/60 bg-white p-8 text-center">
-          <div className="text-slate-500">No notices posted in the last 30 days.</div>
+          <div className="text-slate-500">No notices posted for this session.</div>
         </Card>
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2">
@@ -51,7 +53,7 @@ const NoticeBoardPage = () => {
                   <CardTitle className="text-lg text-slate-800">{notice.title}</CardTitle>
                   <div className="flex items-center gap-1 text-xs font-medium text-slate-500 bg-slate-100 px-2 py-1 rounded-md shrink-0">
                     <Calendar className="h-3 w-3" />
-                    {new Date(notice.created_at).toLocaleDateString()}
+                    {notice.created_at ? new Date(notice.created_at).toLocaleDateString() : ''}
                   </div>
                 </div>
               </CardHeader>

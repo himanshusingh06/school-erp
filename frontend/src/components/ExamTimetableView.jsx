@@ -3,9 +3,11 @@ import { useOutletContext } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "./ui/card";
 import { Badge } from "./ui/badge";
 import { Calendar, Clock, BookOpen, AlertCircle, FileText } from "lucide-react";
+import { useSession } from "../context/SessionContext";
 
 const ExamTimetableView = () => {
   const { token, user } = useOutletContext();
+  const { getHeaders } = useSession();
   const [exams, setExams] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -20,18 +22,14 @@ const ExamTimetableView = () => {
     try {
       if (user.role === "student") {
         const res = await fetch("http://localhost:8000/students/my-profile", {
-          headers: { "Authorization": `Bearer ${token}` }
+          headers: getHeaders()
         });
         if (res.ok) {
           const data = await res.json();
           setStudentProfile(data);
           if (data.class_name) {
-            // Need class_id. The endpoint above might not return class_id, let's fetch my-profile
-            // Since we don't have class_id directly in the students/me response, let's do a workaround
-            // Wait, we can fetch the classes and match by class_name, OR modify backend.
-            // A better way is to use a dedicated endpoint if possible, but let's just fetch all classes and match.
             const classRes = await fetch("http://localhost:8000/classes/", {
-              headers: { "Authorization": `Bearer ${token}` }
+              headers: getHeaders()
             });
             if (classRes.ok) {
               const classes = await classRes.json();
@@ -49,16 +47,14 @@ const ExamTimetableView = () => {
           }
         }
       } else if (user.role === "parent") {
-        // For parents, fetch their children and then fetch exams for the first child (or allow selection)
-        // Keeping it simple: fetch for the first child for now
         const res = await fetch("http://localhost:8000/parents/children", {
-          headers: { "Authorization": `Bearer ${token}` }
+          headers: getHeaders()
         });
         if (res.ok) {
           const children = await res.json();
           if (children.length > 0 && children[0].class_name) {
             const classRes = await fetch("http://localhost:8000/classes/", {
-              headers: { "Authorization": `Bearer ${token}` }
+              headers: getHeaders()
             });
             if (classRes.ok) {
               const classes = await classRes.json();
@@ -76,7 +72,6 @@ const ExamTimetableView = () => {
           }
         }
       } else {
-        // Teacher or Admin who accidentally came here
         setError("This view is for students and parents.");
         setLoading(false);
       }
@@ -90,7 +85,7 @@ const ExamTimetableView = () => {
   const fetchExams = async (classId) => {
     try {
       const res = await fetch(`http://localhost:8000/exams/timetable/${classId}`, {
-        headers: { "Authorization": `Bearer ${token}` }
+        headers: getHeaders()
       });
       if (res.ok) {
         const data = await res.json();
@@ -117,7 +112,6 @@ const ExamTimetableView = () => {
     );
   }
 
-  // Separate exams into upcoming and past based on today's date
   const today = new Date().toISOString().split('T')[0];
   const upcomingExams = exams.filter(e => e.exam_date >= today).sort((a, b) => a.exam_date.localeCompare(b.exam_date));
   const pastExams = exams.filter(e => e.exam_date < today);
@@ -153,7 +147,7 @@ const ExamTimetableView = () => {
                   </div>
                   <div className="flex items-center gap-2 text-sm text-slate-600">
                     <Calendar className="h-4 w-4 text-blue-500 shrink-0" />
-                    <span>{new Date(exam.exam_date).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
+                    <span>{exam.exam_date ? new Date(exam.exam_date).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : ''}</span>
                   </div>
                   <div className="flex items-center gap-2 text-sm text-slate-600">
                     <Clock className="h-4 w-4 text-emerald-500 shrink-0" />
@@ -187,7 +181,7 @@ const ExamTimetableView = () => {
                   </div>
                   <div className="flex items-center gap-2 text-sm text-slate-500">
                     <Calendar className="h-4 w-4 shrink-0" />
-                    <span>{new Date(exam.exam_date).toLocaleDateString()}</span>
+                    <span>{exam.exam_date ? new Date(exam.exam_date).toLocaleDateString() : ''}</span>
                   </div>
                 </CardContent>
               </Card>

@@ -6,9 +6,11 @@ import { Input } from "./ui/input"
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "./ui/table"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "./ui/sheet"
 import { Badge } from "./ui/badge"
+import { useSession } from "../context/SessionContext"
 
 const SessionsManager = () => {
   const { token } = useOutletContext()
+  const { getHeaders } = useSession()
   const [sessions, setSessions] = useState([])
   const [loading, setLoading] = useState(true)
   const [isSheetOpen, setIsSheetOpen] = useState(false)
@@ -19,7 +21,7 @@ const SessionsManager = () => {
   const fetchSessions = () => {
     setLoading(true)
     fetch("http://localhost:8000/sessions/", {
-      headers: { "Authorization": `Bearer ${token}` }
+      headers: getHeaders()
     })
     .then(res => res.json())
     .then(data => {
@@ -46,7 +48,7 @@ const SessionsManager = () => {
     try {
       const res = await fetch(url, {
         method,
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        headers: getHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(formData)
       })
       if (res.ok) {
@@ -65,7 +67,7 @@ const SessionsManager = () => {
     try {
       const res = await fetch(`http://localhost:8000/sessions/${id}/activate`, {
         method: "POST",
-        headers: { "Authorization": `Bearer ${token}` }
+        headers: getHeaders()
       })
       if (res.ok) {
         fetchSessions()

@@ -3,9 +3,11 @@ import { useOutletContext } from "react-router-dom"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table"
 import { History, Users, Award } from "lucide-react"
+import { useSession } from "../context/SessionContext"
 
 const SessionHistory = () => {
   const { user, token } = useOutletContext()
+  const { getHeaders } = useSession()
   const [sessions, setSessions] = useState([])
   const [selectedSessionId, setSelectedSessionId] = useState("")
   
@@ -13,7 +15,7 @@ const SessionHistory = () => {
   const [marks, setMarks] = useState([])
   
   const [loading, setLoading] = useState(false)
-  const [activeTab, setActiveTab] = useState("students") // 'students' or 'marks'
+  const [activeTab, setActiveTab] = useState("students")
 
   useEffect(() => {
     if (user.role !== "admin") return
@@ -21,7 +23,7 @@ const SessionHistory = () => {
     const fetchSessions = async () => {
       try {
         const res = await fetch("http://localhost:8000/sessions/", {
-          headers: { "Authorization": `Bearer ${token}` }
+          headers: getHeaders()
         })
         if (res.ok) {
           setSessions(await res.json())
@@ -43,7 +45,7 @@ const SessionHistory = () => {
     const fetchHistory = async () => {
       setLoading(true)
       try {
-        const headers = { "Authorization": `Bearer ${token}` }
+        const headers = getHeaders()
         
         const [stuRes, marksRes] = await Promise.all([
           fetch(`http://localhost:8000/history/sessions/${selectedSessionId}/students`, { headers }),

@@ -5,9 +5,11 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { Trash2, Calendar, Clock, BookOpen, AlertCircle } from "lucide-react";
+import { useSession } from "../context/SessionContext";
 
 const ExamTimetableManager = () => {
   const { token, user } = useOutletContext();
+  const { getHeaders, selectedSessionId } = useSession();
   const [classes, setClasses] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [exams, setExams] = useState([]);
@@ -25,7 +27,7 @@ const ExamTimetableManager = () => {
   useEffect(() => {
     fetchClasses();
     fetchSubjects();
-  }, [token]);
+  }, [token, selectedSessionId]);
 
   useEffect(() => {
     if (selectedClass) {
@@ -33,12 +35,12 @@ const ExamTimetableManager = () => {
     } else {
       setExams([]);
     }
-  }, [selectedClass, token]);
+  }, [selectedClass, token, selectedSessionId]);
 
   const fetchClasses = async () => {
     try {
       const res = await fetch("http://localhost:8000/classes/", {
-        headers: { "Authorization": `Bearer ${token}` }
+        headers: getHeaders()
       });
       if (res.ok) setClasses(await res.json());
     } catch (err) {
@@ -49,7 +51,7 @@ const ExamTimetableManager = () => {
   const fetchSubjects = async () => {
     try {
       const res = await fetch("http://localhost:8000/subjects/", {
-        headers: { "Authorization": `Bearer ${token}` }
+        headers: getHeaders()
       });
       if (res.ok) setSubjects(await res.json());
     } catch (err) {
@@ -61,7 +63,7 @@ const ExamTimetableManager = () => {
     setLoading(true);
     try {
       const res = await fetch(`http://localhost:8000/exams/timetable/${classId}`, {
-        headers: { "Authorization": `Bearer ${token}` }
+        headers: getHeaders()
       });
       if (res.ok) {
         setExams(await res.json());
@@ -94,10 +96,7 @@ const ExamTimetableManager = () => {
     try {
       const res = await fetch("http://localhost:8000/exams/timetable/", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        },
+        headers: getHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(payload)
       });
 
@@ -121,7 +120,7 @@ const ExamTimetableManager = () => {
     try {
       const res = await fetch(`http://localhost:8000/exams/timetable/${examId}`, {
         method: "DELETE",
-        headers: { "Authorization": `Bearer ${token}` }
+        headers: getHeaders()
       });
       if (res.ok) {
         fetchExams(selectedClass);
@@ -133,7 +132,6 @@ const ExamTimetableManager = () => {
     }
   };
 
-  // Filter subjects based on selected class if the subject is tied to a class, or show all if global
   const filteredSubjects = selectedClass ? subjects.filter(s => !s.class_id || s.class_id === parseInt(selectedClass)) : subjects;
 
   return (
@@ -257,7 +255,7 @@ const ExamTimetableManager = () => {
                       <TableCell className="font-medium">
                         <div className="flex items-center gap-2">
                           <Calendar className="h-4 w-4 text-blue-500" />
-                          {new Date(exam.exam_date).toLocaleDateString()}
+                          {exam.exam_date ? new Date(exam.exam_date).toLocaleDateString() : ''}
                         </div>
                       </TableCell>
                       <TableCell>

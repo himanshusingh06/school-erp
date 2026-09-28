@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
 import { Button } from './ui/button';
@@ -7,9 +7,11 @@ import { Badge } from './ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Search, User, CreditCard, FileText, CheckCircle, AlertCircle } from 'lucide-react';
 import PrintReceipt from './PrintReceipt';
+import { useSession } from '../context/SessionContext';
 
 const CollectFees = () => {
   const { token } = useOutletContext();
+  const { getHeaders, selectedSessionId } = useSession();
   
   // Search & Student state
   const [searchReg, setSearchReg] = useState('');
@@ -34,8 +36,14 @@ const CollectFees = () => {
   // Receipt overlay state
   const [activeReceipt, setActiveReceipt] = useState(null);
 
+  useEffect(() => {
+    if (student) {
+      fetchStudentFees(student.student_profile_id);
+    }
+  }, [selectedSessionId]);
+
   const handleSearch = async (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault();
     if (!searchReg.trim()) return;
 
     setSearchLoading(true);
@@ -46,7 +54,7 @@ const CollectFees = () => {
 
     try {
       const response = await fetch(`http://localhost:8000/students/search?registration_number=${encodeURIComponent(searchReg.trim())}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: getHeaders()
       });
 
       if (response.ok) {
@@ -67,7 +75,7 @@ const CollectFees = () => {
   const fetchStudentFees = async (studentProfileId) => {
     try {
       const response = await fetch(`http://localhost:8000/fees/student/${studentProfileId}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: getHeaders()
       });
       if (response.ok) {
         const feesData = await response.json();
@@ -144,19 +152,15 @@ const CollectFees = () => {
     try {
       const response = await fetch(`http://localhost:8000/fees/${selectedFee.id}/pay`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(payload)
       });
 
       if (response.ok) {
         const paymentResponse = await response.json();
         
-        // Re-fetch fees
         const updatedFeesResponse = await fetch(`http://localhost:8000/fees/student/${student.student_profile_id}`, {
-          headers: { 'Authorization': `Bearer ${token}` }
+          headers: getHeaders()
         });
 
         let updatedFeeRecord = selectedFee;
@@ -169,7 +173,6 @@ const CollectFees = () => {
         setGeneralSuccess(`Payment of ₹${amount} recorded successfully for ${selectedFee.title}!`);
         setIsPayModalOpen(false);
 
-        // Open Print Receipt Overlay
         setActiveReceipt({
           student,
           payment: paymentResponse,

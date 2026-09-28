@@ -4,9 +4,12 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "./ui/
 import { Input } from "./ui/input"
 import { Button } from "./ui/button"
 import NoticeBoard from "./NoticeBoard"
+import { useSession } from "../context/SessionContext"
+import { Users, GraduationCap, Calendar, IndianRupee } from "lucide-react"
 
 const DashboardOverview = () => {
-  const { user, token } = useOutletContext()
+  const { user } = useOutletContext()
+  const { getHeaders, selectedSessionId } = useSession()
   
   const [parentForm, setParentForm] = useState({ first_name: "", last_name: "", email: "", password: "" })
   const [linkedParent, setLinkedParent] = useState(null)
@@ -15,18 +18,20 @@ const DashboardOverview = () => {
   
   const [children, setChildren] = useState([])
   const [loading, setLoading] = useState(false)
-  const [adminStats, setAdminStats] = useState({ users: 0, classes: 0, session: 'N/A' })
+  const [adminStats, setAdminStats] = useState({ users: 0, classes: 0, students: 0, session: 'N/A', total_fee_due: 0, total_fee_collected: 0 })
   const [studentAttendancePct, setStudentAttendancePct] = useState(null)
 
   const fetchLinkedParent = async () => {
     try {
       const res = await fetch("http://localhost:8000/students/my-parent", {
-        headers: { "Authorization": `Bearer ${token}` }
+        headers: getHeaders()
       })
       if (res.ok) {
         const data = await res.json()
         setLinkedParent(data)
-        setEditParentForm({ first_name: data.first_name, last_name: data.last_name, email: data.email, phone: data.phone || "" })
+        if (data) {
+          setEditParentForm({ first_name: data.first_name, last_name: data.last_name, email: data.email, phone: data.phone || "" })
+        }
       } else {
         setLinkedParent(null)
       }
@@ -38,7 +43,7 @@ const DashboardOverview = () => {
   const fetchStudentAttendance = async () => {
     try {
       const res = await fetch("http://localhost:8000/students/my-attendance", {
-        headers: { "Authorization": `Bearer ${token}` }
+        headers: getHeaders()
       })
       if (res.ok) {
         const data = await res.json()
@@ -62,7 +67,7 @@ const DashboardOverview = () => {
     } else if (user.role === "parent") {
       setLoading(true)
       fetch("http://localhost:8000/parents/children", {
-        headers: { "Authorization": `Bearer ${token}` }
+        headers: getHeaders()
       })
       .then(res => res.json())
       .then(data => {
@@ -70,22 +75,22 @@ const DashboardOverview = () => {
         setLoading(false)
       })
       .catch(console.error)
-    } else if (user.role === "admin") {
+    } else if (user.role === "admin" || user.role === "accountant") {
       fetch("http://localhost:8000/admin/stats", {
-        headers: { "Authorization": `Bearer ${token}` }
+        headers: getHeaders()
       })
       .then(res => res.json())
       .then(data => setAdminStats(data))
       .catch(console.error)
     }
-  }, [user, token])
+  }, [user, selectedSessionId])
 
   const handleLinkParent = async (e) => {
     e.preventDefault()
     try {
       const res = await fetch("http://localhost:8000/students/link-parent", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        headers: getHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(parentForm)
       })
       if (res.ok) {
@@ -106,7 +111,7 @@ const DashboardOverview = () => {
     try {
       const res = await fetch("http://localhost:8000/students/my-parent", {
         method: "PUT",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        headers: getHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(editParentForm)
       })
       if (res.ok) {
@@ -142,30 +147,39 @@ const DashboardOverview = () => {
           </CardContent>
         </Card>
         
-        {user.role === "admin" && (
+        {(user.role === "admin" || user.role === "accountant") && (
           <>
             <Card className="shadow-sm border-slate-200/60 bg-white/50 backdrop-blur-sm">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-slate-600">Total Users</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-semibold text-slate-900">{adminStats.users || 0}</div>
-              </CardContent>
-            </Card>
-            <Card className="shadow-sm border-slate-200/60 bg-white/50 backdrop-blur-sm">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-slate-600">Total Classes</CardTitle>
+                <CardTitle className="text-sm font-medium text-slate-600 flex items-center gap-1.5">
+                  <GraduationCap className="h-4 w-4 text-blue-600" /> Active Classes
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-semibold text-slate-900">{adminStats.classes || 0}</div>
+                <p className="text-xs text-slate-500 mt-1">In Session {adminStats.session}</p>
               </CardContent>
             </Card>
             <Card className="shadow-sm border-slate-200/60 bg-white/50 backdrop-blur-sm">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-slate-600">Active Session</CardTitle>
+                <CardTitle className="text-sm font-medium text-slate-600 flex items-center gap-1.5">
+                  <Users className="h-4 w-4 text-emerald-600" /> Enrolled Students
+                </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-xl font-semibold text-slate-900">{adminStats.session || 'N/A'}</div>
+                <div className="text-2xl font-semibold text-slate-900">{adminStats.students || 0}</div>
+                <p className="text-xs text-slate-500 mt-1">Session {adminStats.session}</p>
+              </CardContent>
+            </Card>
+            <Card className="shadow-sm border-slate-200/60 bg-white/50 backdrop-blur-sm">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium text-slate-600 flex items-center gap-1.5">
+                  <IndianRupee className="h-4 w-4 text-indigo-600" /> Fee Collection
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-xl font-semibold text-slate-900">₹{adminStats.total_fee_collected || 0}</div>
+                <p className="text-xs text-slate-500 mt-1">Of ₹{adminStats.total_fee_due || 0} Due</p>
               </CardContent>
             </Card>
           </>
@@ -284,15 +298,6 @@ const DashboardOverview = () => {
               </div>
             )}
           </CardContent>
-        </Card>
-      )}
-
-      {user.role === "teacher" && (
-        <Card className="shadow-sm border-slate-200/50 mt-4 max-w-xl">
-          <CardHeader>
-            <CardTitle className="text-lg text-slate-800">Welcome Teacher</CardTitle>
-            <CardDescription className="text-slate-500">Manage your classes and students from the sidebar.</CardDescription>
-          </CardHeader>
         </Card>
       )}
     </div>

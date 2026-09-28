@@ -5,9 +5,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import { Button } from "./ui/button"
 import { Input } from "./ui/input"
 import { CheckCircle, XCircle } from "lucide-react"
+import { useSession } from "../context/SessionContext"
 
 const TakeAttendance = () => {
-  const { user, token } = useOutletContext()
+  const { user } = useOutletContext()
+  const { getHeaders, selectedSessionId } = useSession()
   const [classes, setClasses] = useState([])
   const [selectedClassId, setSelectedClassId] = useState("")
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0])
@@ -18,7 +20,7 @@ const TakeAttendance = () => {
   useEffect(() => {
     if (user.role !== "teacher") return
     fetchTeacherClasses()
-  }, [user])
+  }, [user, selectedSessionId])
 
   useEffect(() => {
     if (selectedClassId && selectedDate) {
@@ -27,12 +29,12 @@ const TakeAttendance = () => {
       setStudents([])
       setAttendance({})
     }
-  }, [selectedClassId, selectedDate])
+  }, [selectedClassId, selectedDate, selectedSessionId])
 
   const fetchTeacherClasses = async () => {
     try {
       const res = await fetch("http://localhost:8000/classes/", {
-        headers: { "Authorization": `Bearer ${token}` }
+        headers: getHeaders()
       })
       if (res.ok) {
         const all = await res.json()
@@ -51,12 +53,12 @@ const TakeAttendance = () => {
     setLoading(true)
     try {
       const res = await fetch(`http://localhost:8000/attendance/class/${selectedClassId}?date=${selectedDate}`, {
-        headers: { "Authorization": `Bearer ${token}` }
+        headers: getHeaders()
       })
       if (res.ok) {
         const data = await res.json()
         const stuRes = await fetch(`http://localhost:8000/classes/${selectedClassId}/students`, {
-          headers: { "Authorization": `Bearer ${token}` }
+          headers: getHeaders()
         })
         let loadedStudents = []
         if (stuRes.ok) {
@@ -67,7 +69,6 @@ const TakeAttendance = () => {
         if (data.length > 0) {
           const attMap = {}
           data.forEach(a => {
-             // Find matching student by profile ID
              const match = loadedStudents.find(s => s.student_profile?.id === a.student_profile_id)
              if (match) {
                attMap[match.id] = a.status
@@ -114,7 +115,7 @@ const TakeAttendance = () => {
 
       const res = await fetch(`http://localhost:8000/attendance/class/${selectedClassId}/bulk`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        headers: getHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(payload)
       })
       if (res.ok) {

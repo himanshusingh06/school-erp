@@ -3,9 +3,11 @@ import { useOutletContext } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "./ui/card";
 import { Badge } from "./ui/badge";
 import { Megaphone, Calendar } from "lucide-react";
+import { useSession } from "../context/SessionContext";
 
 const NoticeBoard = () => {
   const { token } = useOutletContext();
+  const { getHeaders, selectedSessionId } = useSession();
   const [notices, setNotices] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -13,7 +15,7 @@ const NoticeBoard = () => {
     const fetchNotices = async () => {
       try {
         const res = await fetch("http://localhost:8000/notices/", {
-          headers: { "Authorization": `Bearer ${token}` }
+          headers: getHeaders()
         });
         if (res.ok) {
           const data = await res.json();
@@ -26,14 +28,14 @@ const NoticeBoard = () => {
       }
     };
     fetchNotices();
-  }, [token]);
+  }, [token, selectedSessionId]);
 
   if (loading) {
     return <div className="text-slate-500 animate-pulse text-sm">Loading notice board...</div>;
   }
 
   if (notices.length === 0) {
-    return null; // Don't show the notice board if there are no active notices
+    return null;
   }
 
   return (
@@ -55,7 +57,7 @@ const NoticeBoard = () => {
               <h4 className="font-semibold text-slate-800">{notice.title}</h4>
               <div className="flex items-center gap-1 text-xs font-medium text-slate-500 bg-slate-100 px-2 py-1 rounded-md">
                 <Calendar className="h-3 w-3" />
-                {new Date(notice.created_at).toLocaleDateString()}
+                {notice.created_at ? new Date(notice.created_at).toLocaleDateString() : ''}
               </div>
             </div>
             <p className="text-sm text-slate-600 whitespace-pre-wrap">{notice.content}</p>

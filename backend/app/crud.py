@@ -1,9 +1,10 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from datetime import datetime
+from fastapi import HTTPException
 from . import models, schemas
 from .auth import get_password_hash
-from typing import List
+from typing import List, Optional
 import random
 
 def get_user_by_email(db: Session, email: str):
@@ -43,11 +44,17 @@ def delete_user(db: Session, user_id: int):
         db.commit()
     return db_user
 
-def get_classes(db: Session, skip: int = 0, limit: int = 100):
-    return db.query(models.ClassRoom).offset(skip).limit(limit).all()
+def get_classes(db: Session, session_id: Optional[int] = None, skip: int = 0, limit: int = 100):
+    query = db.query(models.ClassRoom)
+    if session_id:
+        query = query.filter(models.ClassRoom.session_id == session_id)
+    return query.offset(skip).limit(limit).all()
 
-def create_class(db: Session, classroom: schemas.ClassRoomCreate):
-    db_class = models.ClassRoom(**classroom.model_dump())
+def create_class(db: Session, classroom: schemas.ClassRoomCreate, session_id: Optional[int] = None):
+    data = classroom.model_dump()
+    if not data.get("session_id") and session_id:
+        data["session_id"] = session_id
+    db_class = models.ClassRoom(**data)
     db.add(db_class)
     db.commit()
     db.refresh(db_class)
@@ -161,23 +168,33 @@ def update_own_profile(db: Session, user_id: int, profile_data: schemas.ProfileS
     db.refresh(user)
     return user
 
-def get_classmates(db: Session, student_user_id: int):
+def get_classmates(db: Session, student_user_id: int, session_id: int):
     student_profile = db.query(models.StudentProfile).filter(models.StudentProfile.user_id == student_user_id).first()
-    if not student_profile or not student_profile.class_id:
+    if not student_profile:
         return []
-    classmates_profiles = db.query(models.StudentProfile).filter(
-        models.StudentProfile.class_id == student_profile.class_id,
-        models.StudentProfile.user_id != student_user_id
+    enrollment = db.query(models.StudentSessionEnrollment).filter(
+        models.StudentSessionEnrollment.student_profile_id == student_profile.id,
+        models.StudentSessionEnrollment.session_id == session_id
+    ).first()
+    if not enrollment or not enrollment.class_id:
+        return []
+    
+    classmates_enrollments = db.query(models.StudentSessionEnrollment).filter(
+        models.StudentSessionEnrollment.class_id == enrollment.class_id,
+        models.StudentSessionEnrollment.session_id == session_id,
+        models.StudentSessionEnrollment.student_profile_id != student_profile.id
     ).all()
+    
     res = []
-    for p in classmates_profiles:
+    for e in classmates_enrollments:
+        p = e.student_profile
         u = p.user
         res.append({
             "id": u.id,
             "first_name": u.first_name,
             "last_name": u.last_name,
             "email": u.email,
-            "roll_number": p.roll_number,
+            "roll_number": e.roll_number,
             "registration_number": p.registration_number
         })
     return res
@@ -213,10 +230,7 @@ def activate_session(db: Session, session_id: int):
         db.refresh(db_sess)
     return db_sess
 
-def create_assignment(db: Session, assignment: schemas.AssignmentCreate, teacher_id: int):
-    active_session = db.query(models.AcademicSession).filter(models.AcademicSession.is_active == True).first()
-    session_id = active_session.id if active_session else None
-
+def create_assignment(db: Session, assignment: schemas.AssignmentCreate, teacher_id: int, session_id: int):
     db_assignment = models.Assignment(
         **assignment.model_dump(),
         teacher_id=teacher_id,
@@ -227,20 +241,29 @@ def create_assignment(db: Session, assignment: schemas.AssignmentCreate, teacher
     db.refresh(db_assignment)
     
     teacher = db.query(models.User).filter(models.User.id == teacher_id).first()
-    db_assignment.teacher_name = f"{teacher.first_name} {teacher.last_name}"
+    db_assignment.teacher_name = f"{teacher.first_name} {teacher.last_name}" if teacher else ""
     return db_assignment
 
-def get_assignments_by_class(db: Session, class_id: int):
-    assignments = db.query(models.Assignment).filter(models.Assignment.class_id == class_id).all()
+def get_assignments_by_class(db: Session, class_id: int, session_id: int):
+    assignments = db.query(models.Assignment).filter(
+        models.Assignment.class_id == class_id,
+        models.Assignment.session_id == session_id
+    ).all()
     for a in assignments:
         a.teacher_name = f"{a.teacher.first_name} {a.teacher.last_name}" if a.teacher else None
     return assignments
 
-def get_assignments_for_student(db: Session, student_user_id: int):
+def get_assignments_for_student(db: Session, student_user_id: int, session_id: int):
     profile = db.query(models.StudentProfile).filter(models.StudentProfile.user_id == student_user_id).first()
-    if not profile or not profile.class_id:
+    if not profile:
         return []
-    return get_assignments_by_class(db, profile.class_id)
+    enrollment = db.query(models.StudentSessionEnrollment).filter(
+        models.StudentSessionEnrollment.student_profile_id == profile.id,
+        models.StudentSessionEnrollment.session_id == session_id
+    ).first()
+    if not enrollment or not enrollment.class_id:
+        return []
+    return get_assignments_by_class(db, enrollment.class_id, session_id)
 
 def update_assignment(db: Session, assignment_id: int, assignment_data: schemas.AssignmentUpdate):
     a = db.query(models.Assignment).filter(models.Assignment.id == assignment_id).first()
@@ -263,45 +286,152 @@ def get_students_by_session(db: Session, session_id: int):
     enrollments = db.query(models.StudentSessionEnrollment).filter(models.StudentSessionEnrollment.session_id == session_id).all()
     res = []
     for e in enrollments:
-        u = e.student_profile.user
+        p = e.student_profile
+        u = p.user if p else None
         c = e.classroom
         s = e.session
         res.append({
             "id": e.id,
-            "student_name": f"{u.first_name} {u.last_name}",
-            "class_name": f"{c.grade}-{c.section}" if c else "",
+            "student_profile_id": p.id if p else None,
+            "student_name": f"{u.first_name} {u.last_name}" if u else "Unknown Student",
+            "first_name": u.first_name if u else "",
+            "last_name": u.last_name if u else "",
+            "email": u.email if u else "",
+            "registration_number": p.registration_number if p else "",
+            "class_id": e.class_id,
+            "class_name": f"{c.grade}-{c.section}" if c else "Unassigned",
+            "grade": c.grade if c else "",
+            "section": c.section if c else "",
+            "session_id": e.session_id,
             "session_name": s.name if s else "",
-            "roll_number": e.roll_number,
-            "status": e.status
+            "roll_number": e.roll_number or (p.roll_number if p else ""),
+            "status": e.status.value if hasattr(e.status, 'value') else str(e.status)
         })
     return res
 
 def promote_students(db: Session, promotion_request: schemas.PromotionRequest):
-    for action in promotion_request.actions:
-        profile = db.query(models.StudentProfile).filter(models.StudentProfile.id == action.student_profile_id).first()
-        if not profile:
-            continue
-        
-        status = models.EnrollmentStatusEnum.promoted if action.action == "promote" else models.EnrollmentStatusEnum.repeated
-        
-        if action.action == "promote" and promotion_request.target_class_id:
-            profile.class_id = promotion_request.target_class_id
-            target_cls = promotion_request.target_class_id
-        else:
-            target_cls = profile.class_id
+    source_session_id = promotion_request.source_session_id
+    target_session_id = promotion_request.target_session_id
 
-        enrollment = models.StudentSessionEnrollment(
-            student_profile_id=profile.id,
-            session_id=promotion_request.target_session_id,
-            class_id=target_cls,
-            roll_number=profile.roll_number,
-            status=status
-        )
-        db.add(enrollment)
-    db.commit()
-    return {"detail": "Promotion processed"}
+    if source_session_id == target_session_id:
+        raise HTTPException(status_code=400, detail="Source and target sessions cannot be identical.")
 
-def get_children_detail(db: Session, parent_user_id: int):
+    # 1. Verify existence of Source and Target Academic Sessions
+    source_session = db.query(models.AcademicSession).filter(models.AcademicSession.id == source_session_id).first()
+    if not source_session:
+        raise HTTPException(status_code=404, detail=f"Source Academic Session (ID: {source_session_id}) not found.")
+
+    target_session = db.query(models.AcademicSession).filter(models.AcademicSession.id == target_session_id).first()
+    if not target_session:
+        raise HTTPException(status_code=404, detail=f"Target Academic Session (ID: {target_session_id}) not found. Please select a valid destination academic session.")
+
+    # Validate global request-level target class ID if provided
+    request_target_class_id = promotion_request.target_class_id
+    if request_target_class_id:
+        cls_exists = db.query(models.ClassRoom).filter(models.ClassRoom.id == request_target_class_id).first()
+        if not cls_exists:
+            request_target_class_id = None
+
+    processed_details = []
+    try:
+        for action in promotion_request.actions:
+            profile = db.query(models.StudentProfile).filter(models.StudentProfile.id == action.student_profile_id).first()
+            if not profile:
+                continue
+            
+            action_str = (action.action or "promote").lower()
+            
+            if action_str == "promote":
+                source_status = models.EnrollmentStatusEnum.promoted
+            elif action_str == "repeat":
+                source_status = models.EnrollmentStatusEnum.repeated
+            elif action_str == "transfer":
+                source_status = models.EnrollmentStatusEnum.transferred
+            elif action_str == "discontinue":
+                source_status = models.EnrollmentStatusEnum.discontinued
+            else:
+                source_status = models.EnrollmentStatusEnum.promoted
+
+            # Update source enrollment status
+            source_enrollment = db.query(models.StudentSessionEnrollment).filter(
+                models.StudentSessionEnrollment.student_profile_id == profile.id,
+                models.StudentSessionEnrollment.session_id == source_session_id
+            ).first()
+            
+            if source_enrollment:
+                source_enrollment.status = source_status
+
+            if action_str in ["transfer", "discontinue"]:
+                processed_details.append({
+                    "student_profile_id": profile.id,
+                    "action": action_str,
+                    "target_session_id": target_session_id,
+                    "target_class_id": None,
+                    "roll_number": None,
+                    "note": "Source status updated, target enrollment omitted."
+                })
+                continue
+
+            # Determine target class ID safely
+            source_class_id = source_enrollment.class_id if source_enrollment else profile.class_id
+            raw_target_class_id = action.target_class_id or request_target_class_id or source_class_id
+
+            # Verify classroom existence
+            target_class_id = raw_target_class_id
+            if target_class_id:
+                cls_obj = db.query(models.ClassRoom).filter(models.ClassRoom.id == target_class_id).first()
+                if not cls_obj:
+                    target_class_id = source_class_id
+
+            target_enrollment = db.query(models.StudentSessionEnrollment).filter(
+                models.StudentSessionEnrollment.student_profile_id == profile.id,
+                models.StudentSessionEnrollment.session_id == target_session_id
+            ).first()
+
+            roll_num = action.roll_number
+            if not roll_num:
+                if target_enrollment and target_enrollment.roll_number:
+                    roll_num = target_enrollment.roll_number
+                else:
+                    count = db.query(models.StudentSessionEnrollment).filter(
+                        models.StudentSessionEnrollment.session_id == target_session_id,
+                        models.StudentSessionEnrollment.class_id == target_class_id
+                    ).count()
+                    roll_num = str(count + 1)
+
+            if target_enrollment:
+                target_enrollment.class_id = target_class_id
+                target_enrollment.roll_number = roll_num
+                target_enrollment.status = models.EnrollmentStatusEnum.active
+            else:
+                target_enrollment = models.StudentSessionEnrollment(
+                    student_profile_id=profile.id,
+                    session_id=target_session_id,
+                    class_id=target_class_id,
+                    roll_number=roll_num,
+                    status=models.EnrollmentStatusEnum.active
+                )
+                db.add(target_enrollment)
+                
+            processed_details.append({
+                "student_profile_id": profile.id,
+                "action": action_str,
+                "target_session_id": target_session_id,
+                "target_class_id": target_class_id,
+                "roll_number": roll_num
+            })
+
+        db.commit()
+        return {
+            "detail": "Promotion processed successfully",
+            "count": len(processed_details),
+            "results": processed_details
+        }
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Promotion failed and transaction rolled back: {str(e)}")
+
+def get_children_detail(db: Session, parent_user_id: int, session_id: int):
     parent_profile = db.query(models.ParentProfile).filter(models.ParentProfile.user_id == parent_user_id).first()
     if not parent_profile:
         return []
@@ -309,50 +439,67 @@ def get_children_detail(db: Session, parent_user_id: int):
     res = []
     for p in children_profiles:
         u = p.user
-        c = p.classroom
+        enrollment = db.query(models.StudentSessionEnrollment).filter(
+            models.StudentSessionEnrollment.student_profile_id == p.id,
+            models.StudentSessionEnrollment.session_id == session_id
+        ).first()
+        c = enrollment.classroom if enrollment else None
         res.append({
             "id": u.id,
             "first_name": u.first_name,
             "last_name": u.last_name,
             "email": u.email,
             "class_name": f"{c.grade}-{c.section}" if c else None,
-            "roll_number": p.roll_number,
+            "roll_number": enrollment.roll_number if enrollment else None,
             "registration_number": p.registration_number
         })
     return res
 
-def get_students_for_teacher(db: Session, teacher_user_id: int):
+def get_students_for_teacher(db: Session, teacher_user_id: int, session_id: int):
     teacher_profile = db.query(models.TeacherProfile).filter(models.TeacherProfile.user_id == teacher_user_id).first()
     if not teacher_profile or not teacher_profile.class_id:
-        students = db.query(models.StudentProfile).all()
+        enrollments = db.query(models.StudentSessionEnrollment).filter(models.StudentSessionEnrollment.session_id == session_id).all()
     else:
-        students = db.query(models.StudentProfile).filter(models.StudentProfile.class_id == teacher_profile.class_id).all()
+        enrollments = db.query(models.StudentSessionEnrollment).filter(
+            models.StudentSessionEnrollment.class_id == teacher_profile.class_id,
+            models.StudentSessionEnrollment.session_id == session_id
+        ).all()
     
     res = []
-    for p in students:
+    for e in enrollments:
+        p = e.student_profile
         u = p.user
-        c = p.classroom
+        c = e.classroom
         res.append({
             "id": p.id,
             "first_name": u.first_name,
             "last_name": u.last_name,
             "email": u.email,
             "registration_number": p.registration_number,
-            "roll_number": p.roll_number,
+            "roll_number": e.roll_number,
             "class_name": f"{c.grade}-{c.section}" if c else None,
-            "grade": p.grade
+            "grade": c.grade if c else p.grade
         })
     return res
 
-def create_attendance(db: Session, attendance: schemas.AttendanceCreate):
-    db_att = models.AttendanceRecord(**attendance.model_dump())
+def create_attendance(db: Session, attendance: schemas.AttendanceCreate, session_id: int):
+    db_att = models.AttendanceRecord(
+        student_profile_id=attendance.student_profile_id,
+        session_id=session_id,
+        date=attendance.date,
+        status=attendance.status,
+        remarks=attendance.remarks
+    )
     db.add(db_att)
     db.commit()
     db.refresh(db_att)
     return db_att
 
-def get_attendance_for_student(db: Session, student_profile_id: int):
-    return db.query(models.AttendanceRecord).filter(models.AttendanceRecord.student_profile_id == student_profile_id).all()
+def get_attendance_for_student(db: Session, student_profile_id: int, session_id: Optional[int] = None):
+    query = db.query(models.AttendanceRecord).filter(models.AttendanceRecord.student_profile_id == student_profile_id)
+    if session_id:
+        query = query.filter(models.AttendanceRecord.session_id == session_id)
+    return query.all()
 
 def create_fee_record(db: Session, fee: schemas.FeeRecordCreate):
     db_fee = models.FeeRecord(**fee.model_dump())
@@ -361,8 +508,11 @@ def create_fee_record(db: Session, fee: schemas.FeeRecordCreate):
     db.refresh(db_fee)
     return db_fee
 
-def get_fees_for_student(db: Session, student_profile_id: int):
-    return db.query(models.FeeRecord).filter(models.FeeRecord.student_profile_id == student_profile_id).all()
+def get_fees_for_student(db: Session, student_profile_id: int, session_id: Optional[int] = None):
+    query = db.query(models.FeeRecord).filter(models.FeeRecord.student_profile_id == student_profile_id)
+    if session_id:
+        query = query.filter(models.FeeRecord.session_id == session_id)
+    return query.all()
 
 def record_fee_payment(db: Session, payment: schemas.FeePaymentCreate, fee_record_id: int):
     db_payment = models.FeePayment(**payment.model_dump(), fee_record_id=fee_record_id)
@@ -380,7 +530,7 @@ def record_fee_payment(db: Session, payment: schemas.FeePaymentCreate, fee_recor
         
     return db_payment
 
-def create_subject(db: Session, subject: schemas.SubjectCreate):
+def create_subject(db: Session, subject: schemas.SubjectCreate, session_id: Optional[int] = None):
     db_sub = models.Subject(**subject.model_dump())
     db.add(db_sub)
     db.commit()
@@ -401,8 +551,11 @@ def record_marks(db: Session, mark: schemas.MarkCreate):
     db.refresh(db_mark)
     return db_mark
 
-def get_marks_for_student(db: Session, student_profile_id: int):
-    return db.query(models.Mark).filter(models.Mark.student_profile_id == student_profile_id).all()
+def get_marks_for_student(db: Session, student_profile_id: int, session_id: Optional[int] = None):
+    query = db.query(models.Mark).join(models.Exam)
+    if session_id:
+        query = query.filter(models.Exam.session_id == session_id)
+    return query.filter(models.Mark.student_profile_id == student_profile_id).all()
 
 def admit_student(db: Session, admission_data: schemas.AdmissionCreate, active_session_id: int):
     hashed_password = get_password_hash(admission_data.password)
@@ -464,7 +617,7 @@ def admit_student(db: Session, admission_data: schemas.AdmissionCreate, active_s
     return student_user
 
 def bulk_enroll_students(db: Session, session_id: int):
-    students = db.query(models.StudentProfile).filter(models.StudentProfile.class_id.isnot(None)).all()
+    students = db.query(models.StudentProfile).all()
     count = 0
     for student in students:
         existing = db.query(models.StudentSessionEnrollment).filter(
@@ -484,15 +637,21 @@ def bulk_enroll_students(db: Session, session_id: int):
     db.commit()
     return count
 
-def assign_teacher_schedule(db: Session, schedule_data: schemas.TeacherClassSubjectCreate):
-    db_schedule = models.TeacherClassSubject(**schedule_data.model_dump())
+def assign_teacher_schedule(db: Session, schedule_data: schemas.TeacherClassSubjectCreate, session_id: int):
+    db_schedule = models.TeacherClassSubject(
+        **schedule_data.model_dump(),
+        session_id=session_id
+    )
     db.add(db_schedule)
     db.commit()
     db.refresh(db_schedule)
     return db_schedule
 
-def get_class_schedule(db: Session, class_id: int):
-    return db.query(models.TeacherClassSubject).filter(models.TeacherClassSubject.class_id == class_id).all()
+def get_class_schedule(db: Session, class_id: int, session_id: int):
+    return db.query(models.TeacherClassSubject).filter(
+        models.TeacherClassSubject.class_id == class_id,
+        models.TeacherClassSubject.session_id == session_id
+    ).all()
 
 def get_historical_students(db: Session, session_id: int):
     return get_students_by_session(db, session_id)
@@ -504,7 +663,7 @@ def get_historical_marks(db: Session, session_id: int):
         return []
     return db.query(models.Mark).filter(models.Mark.exam_id.in_(exam_ids)).all()
 
-def get_subjects(db: Session):
+def get_subjects(db: Session, session_id: Optional[int] = None):
     return db.query(models.Subject).all()
 
 def delete_subject(db: Session, subject_id: int):
@@ -514,15 +673,21 @@ def delete_subject(db: Session, subject_id: int):
         db.commit()
     return sub
 
-def create_timetable_slot(db: Session, slot: schemas.TimetableSlotCreate):
-    db_slot = models.TimetableSlot(**slot.model_dump())
+def create_timetable_slot(db: Session, slot: schemas.TimetableSlotCreate, session_id: int):
+    db_slot = models.TimetableSlot(
+        **slot.model_dump(),
+        session_id=session_id
+    )
     db.add(db_slot)
     db.commit()
     db.refresh(db_slot)
     return db_slot
 
-def get_timetable_for_class(db: Session, class_id: int):
-    return db.query(models.TimetableSlot).filter(models.TimetableSlot.class_id == class_id).all()
+def get_timetable_for_class(db: Session, class_id: int, session_id: int):
+    return db.query(models.TimetableSlot).filter(
+        models.TimetableSlot.class_id == class_id,
+        models.TimetableSlot.session_id == session_id
+    ).all()
 
 def delete_timetable_slot(db: Session, slot_id: int):
     slot = db.query(models.TimetableSlot).filter(models.TimetableSlot.id == slot_id).first()
@@ -539,23 +704,39 @@ def update_class_teacher(db: Session, class_id: int, teacher_id: int):
         db.refresh(classroom)
     return classroom
 
-def enroll_students_in_class(db: Session, class_id: int, student_ids: List[int]):
-    students = db.query(models.StudentProfile).filter(models.StudentProfile.user_id.in_(student_ids)).all()
-    for student in students:
-        student.class_id = class_id
-    db.commit()
-    return get_students_in_class(db, class_id)
-
-def get_students_in_class(db: Session, class_id: int):
-    profiles = db.query(models.StudentProfile).filter(models.StudentProfile.class_id == class_id).all()
-    profiles.sort(key=lambda x: int(x.roll_number) if (x.roll_number and x.roll_number.isdigit()) else 999)
-    return [p.user for p in profiles]
-
-def get_attendance_by_class_and_date(db: Session, class_id: int, date: str):
-    records = db.query(models.AttendanceRecord).join(models.StudentProfile).filter(
-        models.StudentProfile.class_id == class_id,
-        models.AttendanceRecord.date == date
+def get_students_in_class(db: Session, class_id: int, session_id: int):
+    enrollments = db.query(models.StudentSessionEnrollment).filter(
+        models.StudentSessionEnrollment.class_id == class_id,
+        models.StudentSessionEnrollment.session_id == session_id
     ).all()
+    
+    # Sort enrollments by roll number
+    enrollments.sort(key=lambda x: int(x.roll_number) if (x.roll_number and str(x.roll_number).isdigit()) else 999)
+    users = []
+    for e in enrollments:
+        u = e.student_profile.user
+        u.student_profile.roll_number = e.roll_number
+        u.student_profile.class_id = e.class_id
+        users.append(u)
+    return users
+
+def get_attendance_by_class_and_date(db: Session, class_id: int, date: str, session_id: int):
+    # Join with enrollment for target session
+    enrollments = db.query(models.StudentSessionEnrollment).filter(
+        models.StudentSessionEnrollment.class_id == class_id,
+        models.StudentSessionEnrollment.session_id == session_id
+    ).all()
+    
+    profile_ids = [e.student_profile_id for e in enrollments]
+    if not profile_ids:
+        return []
+        
+    records = db.query(models.AttendanceRecord).filter(
+        models.AttendanceRecord.student_profile_id.in_(profile_ids),
+        models.AttendanceRecord.date == date,
+        models.AttendanceRecord.session_id == session_id
+    ).all()
+    
     res = []
     for r in records:
         u = r.student_profile.user
@@ -563,18 +744,20 @@ def get_attendance_by_class_and_date(db: Session, class_id: int, date: str):
             "id": r.id,
             "student_profile_id": r.student_profile_id,
             "student_name": f"{u.first_name} {u.last_name}",
+            "session_id": r.session_id,
             "date": r.date,
             "status": r.status,
             "remarks": r.remarks
         })
     return res
 
-def save_bulk_attendance(db: Session, class_id: int, bulk_data: schemas.BulkAttendanceCreate):
+def save_bulk_attendance(db: Session, class_id: int, bulk_data: schemas.BulkAttendanceCreate, session_id: int):
     date = bulk_data.date
     for record in bulk_data.records:
         existing = db.query(models.AttendanceRecord).filter(
             models.AttendanceRecord.student_profile_id == record.student_profile_id,
-            models.AttendanceRecord.date == date
+            models.AttendanceRecord.date == date,
+            models.AttendanceRecord.session_id == session_id
         ).first()
         if existing:
             existing.status = record.status
@@ -582,104 +765,96 @@ def save_bulk_attendance(db: Session, class_id: int, bulk_data: schemas.BulkAtte
         else:
             new_record = models.AttendanceRecord(
                 student_profile_id=record.student_profile_id,
+                session_id=session_id,
                 date=date,
                 status=record.status,
                 remarks=record.remarks
             )
             db.add(new_record)
     db.commit()
-    return get_attendance_by_class_and_date(db, class_id, date)
+    return get_attendance_by_class_and_date(db, class_id, date, session_id)
 
-def get_students_by_grade(db: Session, grade: str):
-    profiles = db.query(models.StudentProfile).outerjoin(models.ClassRoom).filter(
-        (models.StudentProfile.grade == grade) | (models.ClassRoom.grade == grade)
+def get_students_by_grade(db: Session, grade: str, session_id: int):
+    enrollments = db.query(models.StudentSessionEnrollment).join(models.ClassRoom).filter(
+        models.StudentSessionEnrollment.session_id == session_id,
+        models.ClassRoom.grade == grade
     ).all()
+    
     res = []
-    for p in profiles:
+    for e in enrollments:
+        p = e.student_profile
         u = p.user
-        c = p.classroom
+        c = e.classroom
         res.append({
             "id": p.id,
             "first_name": u.first_name,
             "last_name": u.last_name,
             "email": u.email,
             "registration_number": p.registration_number,
-            "roll_number": p.roll_number,
+            "roll_number": e.roll_number,
             "class_name": f"{c.grade}-{c.section}" if c else None,
-            "grade": p.grade
+            "grade": c.grade if c else p.grade,
+            "session_id": session_id,
+            "session_name": e.session.name if e.session else ""
         })
     return res
 
-def assign_students_to_section(db: Session, student_profile_ids: List[int], class_id: int):
-    active_session = db.query(models.AcademicSession).filter(models.AcademicSession.is_active == True).first()
+def assign_students_to_section(db: Session, student_profile_ids: List[int], class_id: int, session_id: int):
+    # Unassign students in this class who are not in student_profile_ids for THIS session
+    current_enrollments = db.query(models.StudentSessionEnrollment).filter(
+        models.StudentSessionEnrollment.class_id == class_id,
+        models.StudentSessionEnrollment.session_id == session_id
+    ).all()
     
-    # Get all current students in this class section
-    current_students = db.query(models.StudentProfile).filter(models.StudentProfile.class_id == class_id).all()
-    
-    # For any students not in student_profile_ids, set their class_id = None and roll_number = None
-    for p in current_students:
-        if p.id not in student_profile_ids:
-            p.class_id = None
-            p.roll_number = None
-            if active_session:
-                enrollment = db.query(models.StudentSessionEnrollment).filter(
-                    models.StudentSessionEnrollment.student_profile_id == p.id,
-                    models.StudentSessionEnrollment.session_id == active_session.id
-                ).first()
-                if enrollment:
-                    enrollment.class_id = None
-                    enrollment.roll_number = None
-                    
-    # For students in the list, set class_id to this class_id
-    for student_id in student_profile_ids:
-        p = db.query(models.StudentProfile).filter(models.StudentProfile.id == student_id).first()
-        if p:
-            p.class_id = class_id
-            if active_session:
-                enrollment = db.query(models.StudentSessionEnrollment).filter(
-                    models.StudentSessionEnrollment.student_profile_id == p.id,
-                    models.StudentSessionEnrollment.session_id == active_session.id
-                ).first()
-                if enrollment:
-                    enrollment.class_id = class_id
-                else:
-                    enrollment = models.StudentSessionEnrollment(
-                        student_profile_id=p.id,
-                        session_id=active_session.id,
-                        class_id=class_id,
-                        roll_number=None,
-                        status=models.EnrollmentStatusEnum.active
-                    )
-                    db.add(enrollment)
+    for e in current_enrollments:
+        if e.student_profile_id not in student_profile_ids:
+            e.class_id = None
+            e.roll_number = None
+            
+    # Assign listed students in THIS session
+    for sp_id in student_profile_ids:
+        enrollment = db.query(models.StudentSessionEnrollment).filter(
+            models.StudentSessionEnrollment.student_profile_id == sp_id,
+            models.StudentSessionEnrollment.session_id == session_id
+        ).first()
+        if enrollment:
+            enrollment.class_id = class_id
+        else:
+            enrollment = models.StudentSessionEnrollment(
+                student_profile_id=sp_id,
+                session_id=session_id,
+                class_id=class_id,
+                roll_number=None,
+                status=models.EnrollmentStatusEnum.active
+            )
+            db.add(enrollment)
     db.commit()
+
+    # Sort all assigned students in this section alphabetically by name and assign roll numbers for THIS session
+    class_enrollments = db.query(models.StudentSessionEnrollment).filter(
+        models.StudentSessionEnrollment.class_id == class_id,
+        models.StudentSessionEnrollment.session_id == session_id
+    ).all()
     
-    # Sort all students assigned to this class_id alphabetically by their name (first_name + last_name)
-    class_students = db.query(models.StudentProfile).filter(models.StudentProfile.class_id == class_id).all()
-    class_students.sort(key=lambda x: f"{x.user.first_name} {x.user.last_name}".lower())
-    
-    for i, p in enumerate(class_students, start=1):
-        p.roll_number = str(i)
-        if active_session:
-            enrollment = db.query(models.StudentSessionEnrollment).filter(
-                models.StudentSessionEnrollment.student_profile_id == p.id,
-                models.StudentSessionEnrollment.session_id == active_session.id
-            ).first()
-            if enrollment:
-                enrollment.roll_number = str(i)
+    class_enrollments.sort(key=lambda x: f"{x.student_profile.user.first_name} {x.student_profile.user.last_name}".lower())
+    for i, e in enumerate(class_enrollments, start=1):
+        e.roll_number = str(i)
     db.commit()
     return True
 
-def get_student_attendance(db: Session, student_user_id: int):
+def get_student_attendance(db: Session, student_user_id: int, session_id: int):
     profile = db.query(models.StudentProfile).filter(models.StudentProfile.user_id == student_user_id).first()
     if not profile:
         return []
-    return db.query(models.AttendanceRecord).filter(models.AttendanceRecord.student_profile_id == profile.id).all()
-
-# --- Phase 10 Implementation ---
+    return db.query(models.AttendanceRecord).filter(
+        models.AttendanceRecord.student_profile_id == profile.id,
+        models.AttendanceRecord.session_id == session_id
+    ).all()
 
 def create_class_fee_config(db: Session, config: schemas.ClassFeeConfigCreate, session_id: int):
     db_config = models.ClassFeeConfig(
         class_id=config.class_id,
+        session_id=session_id,
         title=config.title,
         month=config.month,
         due_date=config.due_date
@@ -700,10 +875,15 @@ def create_class_fee_config(db: Session, config: schemas.ClassFeeConfigCreate, s
     db.commit()
     db.refresh(db_config)
     
-    students = db.query(models.StudentProfile).filter(models.StudentProfile.class_id == config.class_id).all()
-    for student in students:
+    # Instantiate fee records for students enrolled in this class for session_id
+    enrollments = db.query(models.StudentSessionEnrollment).filter(
+        models.StudentSessionEnrollment.class_id == config.class_id,
+        models.StudentSessionEnrollment.session_id == session_id
+    ).all()
+    
+    for e in enrollments:
         db_record = models.FeeRecord(
-            student_profile_id=student.id,
+            student_profile_id=e.student_profile_id,
             session_id=session_id,
             class_fee_config_id=db_config.id,
             title=config.title,
@@ -728,8 +908,8 @@ def create_class_fee_config(db: Session, config: schemas.ClassFeeConfigCreate, s
         
     return db_config
 
-def get_class_fee_configs(db: Session):
-    return db.query(models.ClassFeeConfig).all()
+def get_class_fee_configs(db: Session, session_id: int):
+    return db.query(models.ClassFeeConfig).filter(models.ClassFeeConfig.session_id == session_id).all()
 
 def update_class_fee_config(db: Session, config_id: int, config_data: schemas.ClassFeeConfigUpdate):
     db_config = db.query(models.ClassFeeConfig).filter(models.ClassFeeConfig.id == config_id).first()
@@ -754,7 +934,6 @@ def update_class_fee_config(db: Session, config_id: int, config_data: schemas.Cl
             db.add(db_item)
             total_amount += item.amount
             
-        # Update associated pending fee records
         pending_records = db.query(models.FeeRecord).filter(
             models.FeeRecord.class_fee_config_id == config_id,
             models.FeeRecord.status == "Pending"
@@ -773,7 +952,6 @@ def update_class_fee_config(db: Session, config_id: int, config_data: schemas.Cl
                 )
                 db.add(db_record_item)
     else:
-        # Just update title/due_date on pending records if items didn't change
         pending_records = db.query(models.FeeRecord).filter(
             models.FeeRecord.class_fee_config_id == config_id,
             models.FeeRecord.status == "Pending"
@@ -789,7 +967,6 @@ def update_class_fee_config(db: Session, config_id: int, config_data: schemas.Cl
 def delete_class_fee_config(db: Session, config_id: int):
     db_config = db.query(models.ClassFeeConfig).filter(models.ClassFeeConfig.id == config_id).first()
     if db_config:
-        # Delete pending records associated with this config
         db.query(models.FeeRecord).filter(
             models.FeeRecord.class_fee_config_id == config_id,
             models.FeeRecord.status == "Pending"
@@ -798,8 +975,10 @@ def delete_class_fee_config(db: Session, config_id: int):
         db.commit()
     return db_config
 
-def get_student_fees(db: Session, student_profile_id: int, is_student_view: bool = False):
+def get_student_fees(db: Session, student_profile_id: int, session_id: Optional[int] = None, is_student_view: bool = False):
     query = db.query(models.FeeRecord).filter(models.FeeRecord.student_profile_id == student_profile_id)
+    if session_id:
+        query = query.filter(models.FeeRecord.session_id == session_id)
     if is_student_view:
         today_str = datetime.now().strftime("%Y-%m-%d")
         query = query.filter(models.FeeRecord.due_date <= today_str)
@@ -812,9 +991,7 @@ def pay_fee_record(db: Session, fee_id: int, payment: schemas.FeePaymentCreate):
         return None
         
     total_due = fee_record.amount_due - (fee_record.discount or 0) - (fee_record.paid_amount or 0)
-    
     discount_applied = max(0, min(payment.discount or 0, total_due))
-    
     additional_fee_amt = payment.additional_fee_amount or 0
     effective_payment_to_dues = max(0, payment.amount_paid - additional_fee_amt)
     
@@ -835,7 +1012,7 @@ def pay_fee_record(db: Session, fee_id: int, payment: schemas.FeePaymentCreate):
         discount=discount_applied,
         receipt_number=receipt_num,
         additional_fee_head=payment.additional_fee_head,
-        additional_fee_amount=additional_fee_amt,
+        additional_fee_amount=additional_amt if (additional_amt := payment.additional_fee_amount) else 0,
         remarks=payment.remarks,
         payment_date=payment.payment_date or datetime.now().strftime("%Y-%m-%d"),
         payment_method=payment.payment_method
@@ -852,40 +1029,49 @@ def pay_fee_record(db: Session, fee_id: int, payment: schemas.FeePaymentCreate):
         
     db.commit()
     db.refresh(fee_record)
-    
     return db_payment
 
-def get_student_by_registration_number(db: Session, reg_num: str):
+def get_student_by_registration_number(db: Session, reg_num: str, session_id: Optional[int] = None):
     profile = db.query(models.StudentProfile).filter(models.StudentProfile.registration_number == reg_num).first()
     if not profile:
         return None
     u = profile.user
-    c = profile.classroom
-    fees = get_student_fees(db, student_profile_id=profile.id, is_student_view=False)
+    
+    enrollment = None
+    if session_id:
+        enrollment = db.query(models.StudentSessionEnrollment).filter(
+            models.StudentSessionEnrollment.student_profile_id == profile.id,
+            models.StudentSessionEnrollment.session_id == session_id
+        ).first()
+        
+    c = enrollment.classroom if enrollment else profile.classroom
+    fees = get_student_fees(db, student_profile_id=profile.id, session_id=session_id, is_student_view=False)
     return {
         "student_profile_id": profile.id,
         "first_name": u.first_name,
         "last_name": u.last_name,
         "registration_number": profile.registration_number,
-        "grade": profile.grade or "",
-        "class_name": c.name if c else None,
+        "grade": c.grade if c else profile.grade or "",
+        "class_name": f"{c.grade}-{c.section}" if c else None,
         "fees": fees
     }
 
-def create_notice(db: Session, notice: schemas.NoticeCreate, author_id: int):
-    db_notice = models.Notice(**notice.model_dump(), created_by=author_id)
+def create_notice(db: Session, notice: schemas.NoticeCreate, author_id: int, session_id: Optional[int] = None):
+    db_notice = models.Notice(**notice.model_dump(), created_by=author_id, session_id=session_id)
     db.add(db_notice)
     db.commit()
     db.refresh(db_notice)
     return db_notice
 
-def get_notices(db: Session, target_audience: str = None, limit_days: int = 30):
+def get_notices(db: Session, target_audience: str = None, session_id: Optional[int] = None, limit_days: int = 30):
     from datetime import datetime, timedelta
     query = db.query(models.Notice)
     if target_audience and target_audience != "admin":
         query = query.filter((models.Notice.target_audience == "all") | (models.Notice.target_audience == target_audience))
     
-    # filter for last 30 days
+    if session_id:
+        query = query.filter(or_(models.Notice.session_id == session_id, models.Notice.session_id == None))
+
     if limit_days > 0:
         thirty_days_ago = (datetime.utcnow() - timedelta(days=limit_days)).isoformat()
         query = query.filter(models.Notice.created_at >= thirty_days_ago)
@@ -915,15 +1101,18 @@ def delete_notice(db: Session, notice_id: int):
         db.commit()
     return db_notice
 
-def create_exam_timetable(db: Session, exam_data: schemas.ExamTimetableCreate, author_id: int):
-    db_exam = models.ExamTimetable(**exam_data.model_dump(), created_by=author_id)
+def create_exam_timetable(db: Session, exam_data: schemas.ExamTimetableCreate, author_id: int, session_id: int):
+    db_exam = models.ExamTimetable(**exam_data.model_dump(), created_by=author_id, session_id=session_id)
     db.add(db_exam)
     db.commit()
     db.refresh(db_exam)
     return db_exam
 
-def get_exam_timetable_by_class(db: Session, class_id: int):
-    exams = db.query(models.ExamTimetable).filter(models.ExamTimetable.class_id == class_id).order_by(models.ExamTimetable.exam_date.desc(), models.ExamTimetable.start_time.asc()).all()
+def get_exam_timetable_by_class(db: Session, class_id: int, session_id: int):
+    exams = db.query(models.ExamTimetable).filter(
+        models.ExamTimetable.class_id == class_id,
+        models.ExamTimetable.session_id == session_id
+    ).order_by(models.ExamTimetable.exam_date.desc(), models.ExamTimetable.start_time.asc()).all()
     res = []
     for e in exams:
         e_dict = e.__dict__.copy()
@@ -939,5 +1128,3 @@ def delete_exam_timetable(db: Session, exam_id: int):
         db.delete(db_exam)
         db.commit()
     return db_exam
-
-

@@ -183,7 +183,9 @@ class ChildDetailResponse(BaseModel):
 
 class PromotionAction(BaseModel):
     student_profile_id: int
-    action: str  # "promote" or "repeat"
+    action: str  # "promote", "repeat", "transfer", "discontinue"
+    target_class_id: Optional[int] = None
+    roll_number: Optional[str] = None
 
 class PromotionRequest(BaseModel):
     source_session_id: int
@@ -193,11 +195,20 @@ class PromotionRequest(BaseModel):
 
 class StudentEnrollmentResponse(BaseModel):
     id: int
+    student_profile_id: Optional[int] = None
     student_name: str
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    email: Optional[str] = None
+    registration_number: Optional[str] = None
+    class_id: Optional[int] = None
     class_name: str
+    grade: Optional[str] = None
+    section: Optional[str] = None
+    session_id: Optional[int] = None
     session_name: str
     roll_number: Optional[str] = None
-    status: EnrollmentStatusEnum
+    status: str
 
     class Config:
         from_attributes = True
@@ -220,6 +231,7 @@ class BulkAttendanceCreate(BaseModel):
 class AttendanceResponse(BaseModel):
     id: int
     student_profile_id: int
+    session_id: Optional[int] = None
     date: str
     status: str
     remarks: Optional[str] = None
@@ -255,6 +267,7 @@ class ClassFeeConfigUpdate(BaseModel):
 class ClassFeeConfigResponse(BaseModel):
     id: int
     class_id: int
+    session_id: Optional[int] = None
     title: str
     month: str
     due_date: str
@@ -344,6 +357,7 @@ class TimetableSlotResponse(BaseModel):
     class_id: int
     subject_id: int
     teacher_id: int
+    session_id: Optional[int] = None
     day_of_week: str
     start_time: str
     end_time: str
@@ -393,6 +407,7 @@ class TeacherClassSubjectResponse(BaseModel):
     teacher_id: int
     class_id: int
     subject_id: int
+    session_id: Optional[int] = None
 
     class Config:
         from_attributes = True
@@ -414,6 +429,8 @@ class StudentProfileDetailResponse(BaseModel):
     roll_number: Optional[str] = None
     class_name: Optional[str] = None
     grade: Optional[str] = None
+    session_id: Optional[int] = None
+    session_name: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -426,6 +443,7 @@ class AttendanceWithStudentResponse(BaseModel):
     id: int
     student_profile_id: int
     student_name: str
+    session_id: Optional[int] = None
     date: str
     status: str
     remarks: Optional[str] = None
@@ -462,6 +480,7 @@ class NoticeResponse(NoticeBase):
     id: int
     created_at: Optional[str] = None
     created_by: int
+    session_id: Optional[int] = None
     author_name: Optional[str] = None
 
     class Config:
@@ -481,11 +500,20 @@ class ExamTimetableCreate(ExamTimetableBase):
 class ExamTimetableResponse(ExamTimetableBase):
     id: int
     created_by: int
+    session_id: Optional[int] = None
     subject_name: Optional[str] = None
     class_name: Optional[str] = None
     author_name: Optional[str] = None
 
     class Config:
         from_attributes = True
+
+class SessionContextResponse(BaseModel):
+    current_active_session_id: Optional[int] = None
+    current_active_session_name: Optional[str] = None
+    target_session_id: int
+    target_session_name: str
+    is_active_session: bool
+
 
 

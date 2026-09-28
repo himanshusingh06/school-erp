@@ -7,9 +7,11 @@ import { Badge } from './ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from './ui/sheet';
 import { Trash2, Plus, Edit, CheckCircle, AlertCircle } from 'lucide-react';
+import { useSession } from '../context/SessionContext';
 
 const FeesManager = () => {
   const { token } = useOutletContext();
+  const { getHeaders, selectedSessionId } = useSession();
   const [classes, setClasses] = useState([]);
   const [configs, setConfigs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -30,10 +32,10 @@ const FeesManager = () => {
     try {
       const [classesRes, configsRes] = await Promise.all([
         fetch('http://localhost:8000/classes/', {
-          headers: { 'Authorization': `Bearer ${token}` }
+          headers: getHeaders()
         }),
         fetch('http://localhost:8000/fees/class-config', {
-          headers: { 'Authorization': `Bearer ${token}` }
+          headers: getHeaders()
         })
       ]);
 
@@ -54,7 +56,7 @@ const FeesManager = () => {
 
   useEffect(() => {
     fetchData();
-  }, [token]);
+  }, [token, selectedSessionId]);
 
   const handleAddHead = () => {
     setFeeHeads([...feeHeads, { head_name: '', amount: '' }]);
@@ -97,9 +99,7 @@ const FeesManager = () => {
     try {
       const response = await fetch(`http://localhost:8000/fees/class-config/${configId}`, {
         method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+        headers: getHeaders()
       });
       if (response.ok) {
         setSuccess('Fee configuration deleted.');
@@ -122,7 +122,6 @@ const FeesManager = () => {
       return;
     }
 
-    // Validate fee heads
     const validHeads = feeHeads.filter(h => h.head_name.trim() !== '' && h.amount !== '');
     if (validHeads.length === 0) {
       setError('Please add at least one valid fee head with an amount.');
@@ -147,10 +146,7 @@ const FeesManager = () => {
       
       const response = await fetch(url, {
         method: editConfigId ? 'PUT' : 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(payload)
       });
 

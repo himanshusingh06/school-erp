@@ -6,9 +6,12 @@ import { Button } from "./ui/button"
 import { Input } from "./ui/input"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger, SheetFooter, SheetClose } from "./ui/sheet"
 import { Trash2, Edit2, GraduationCap, Plus, CalendarDays, Settings as SettingsIcon } from "lucide-react"
+import { useSession } from "../context/SessionContext"
 
 const ClassesManager = () => {
-  const { user, token } = useOutletContext()
+  const { user } = useOutletContext()
+  const { getHeaders, selectedSessionId } = useSession()
+  
   const [classes, setClasses] = useState([])
   const [loading, setLoading] = useState(true)
   const [newClass, setNewClass] = useState({ name: "", grade: "", section: "" })
@@ -33,15 +36,15 @@ const ClassesManager = () => {
     if (user.role !== "admin" && user.role !== "teacher") return
     fetchClasses()
     fetchSubjectsAndTeachers()
-  }, [user])
+  }, [user, selectedSessionId])
 
   const fetchSubjectsAndTeachers = async () => {
     try {
-      const subsRes = await fetch("http://localhost:8000/subjects/", { headers: { "Authorization": `Bearer ${token}` } })
+      const subsRes = await fetch("http://localhost:8000/subjects/", { headers: getHeaders() })
       if (subsRes.ok) setSubjects(await subsRes.json())
 
       if (user.role === "admin") {
-        const teachRes = await fetch("http://localhost:8000/users/?role=teacher", { headers: { "Authorization": `Bearer ${token}` } })
+        const teachRes = await fetch("http://localhost:8000/users/?role=teacher", { headers: getHeaders() })
         if (teachRes.ok) {
           const allUsers = await teachRes.json()
           setTeachers(allUsers.filter(u => u.role === "teacher"))
@@ -55,7 +58,7 @@ const ClassesManager = () => {
   const fetchClasses = async () => {
     try {
       const res = await fetch("http://localhost:8000/classes/", {
-        headers: { "Authorization": `Bearer ${token}` }
+        headers: getHeaders()
       })
       if (res.ok) {
         setClasses(await res.json())
@@ -72,7 +75,7 @@ const ClassesManager = () => {
     try {
       const res = await fetch(`http://localhost:8000/classes/${id}`, {
         method: "DELETE",
-        headers: { "Authorization": `Bearer ${token}` }
+        headers: getHeaders()
       })
       if (res.ok) fetchClasses()
     } catch (err) {
@@ -88,7 +91,7 @@ const ClassesManager = () => {
 
       const res = await fetch(url, {
         method: method,
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        headers: getHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(newClass)
       })
       if (res.ok) {
@@ -126,7 +129,7 @@ const ClassesManager = () => {
   const fetchTimetableSlots = async (classId) => {
     try {
       const res = await fetch(`http://localhost:8000/timetable/class/${classId}`, {
-        headers: { "Authorization": `Bearer ${token}` }
+        headers: getHeaders()
       })
       if (res.ok) setTimetableSlots(await res.json())
     } catch (err) {
@@ -147,7 +150,7 @@ const ClassesManager = () => {
       }
       const res = await fetch("http://localhost:8000/timetable/", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        headers: getHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(payload)
       })
       if (res.ok) {
@@ -167,7 +170,7 @@ const ClassesManager = () => {
     try {
       const res = await fetch(`http://localhost:8000/timetable/${slotId}`, {
         method: "DELETE",
-        headers: { "Authorization": `Bearer ${token}` }
+        headers: getHeaders()
       })
       if (res.ok) fetchTimetableSlots(timetableClass.id)
     } catch (err) {
@@ -182,13 +185,12 @@ const ClassesManager = () => {
     
     try {
       const res = await fetch(`http://localhost:8000/classes/grade/${row.grade}/students`, {
-        headers: { "Authorization": `Bearer ${token}` }
+        headers: getHeaders()
       })
       if (res.ok) {
         const data = await res.json()
         setStudents(data)
         
-        // Find students whose class matches this classroom to check the checkbox
         const currentEnrolled = data.filter(s => s.class_name === `${row.grade}-${row.section}`)
         setSelectedStudents(currentEnrolled.map(s => s.id))
       }
@@ -203,12 +205,12 @@ const ClassesManager = () => {
     try {
       let res = await fetch(`http://localhost:8000/classes/${settingsClass.id}/teacher?teacher_id=${selectedTeacher}`, {
         method: "POST",
-        headers: { "Authorization": `Bearer ${token}` }
+        headers: getHeaders()
       })
       if (!res.ok) {
         res = await fetch(`http://localhost:8000/classes/${settingsClass.id}/teacher`, {
           method: "POST",
-          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+          headers: getHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({ teacher_id: parseInt(selectedTeacher) })
         })
       }
@@ -228,7 +230,7 @@ const ClassesManager = () => {
     try {
       const res = await fetch(`http://localhost:8000/classes/${settingsClass.id}/assign-section`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        headers: getHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           student_profile_ids: selectedStudents,
           class_id: settingsClass.id
@@ -238,9 +240,8 @@ const ClassesManager = () => {
         alert("Students assigned to section successfully")
         fetchClasses()
         
-        // Refresh settings sheet to show updated sections
         const studentsRes = await fetch(`http://localhost:8000/classes/grade/${settingsClass.grade}/students`, {
-          headers: { "Authorization": `Bearer ${token}` }
+          headers: getHeaders()
         })
         if (studentsRes.ok) {
           const data = await studentsRes.json()

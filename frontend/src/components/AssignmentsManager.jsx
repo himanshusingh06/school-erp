@@ -7,9 +7,11 @@ import { Badge } from "./ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "./ui/sheet";
 import { Trash2, Plus, Edit, BookOpen, AlertCircle, CheckCircle } from "lucide-react";
+import { useSession } from "../context/SessionContext";
 
 const AssignmentsManager = () => {
   const { token, role } = useOutletContext();
+  const { getHeaders, selectedSessionId } = useSession();
   const [classes, setClasses] = useState([]);
   const [assignments, setAssignments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -28,14 +30,8 @@ const AssignmentsManager = () => {
     setLoading(true);
     try {
       const classesRes = await fetch('http://localhost:8000/classes/', {
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: getHeaders()
       });
-      
-      // We will fetch assignments across all classes if admin, or we need to fetch them.
-      // Wait, the backend only has `GET /assignments/?class_id=X` 
-      // If we don't pass class_id, it returns []. Let's check backend/main.py.
-      // Yes, `if class_id: return crud.get_assignments_by_class(db, class_id) return []`
-      // So we have to fetch assignments for a specific class to view them.
       
       let classesData = [];
       if (classesRes.ok) {
@@ -43,16 +39,13 @@ const AssignmentsManager = () => {
         setClasses(classesData);
       }
       
-      // To show all assignments, we might need to fetch for all classes, or we can just add a class filter dropdown to view assignments.
-      // Let's fetch assignments for all classes by looping, since it's a small app.
       let allAssignments = [];
       for (const cls of classesData) {
         const assignRes = await fetch(`http://localhost:8000/assignments/?class_id=${cls.id}`, {
-          headers: { 'Authorization': `Bearer ${token}` }
+          headers: getHeaders()
         });
         if (assignRes.ok) {
           const assignData = await assignRes.json();
-          // attach class info
           const withClassInfo = assignData.map(a => ({
             ...a,
             class_name: `${cls.grade}-${cls.section} (${cls.name})`
@@ -71,7 +64,7 @@ const AssignmentsManager = () => {
 
   useEffect(() => {
     fetchData();
-  }, [token]);
+  }, [token, selectedSessionId]);
 
   const resetForm = () => {
     setEditId(null);
@@ -96,7 +89,7 @@ const AssignmentsManager = () => {
     try {
       const response = await fetch(`http://localhost:8000/assignments/${id}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: getHeaders()
       });
       if (response.ok) {
         setSuccess('Assignment deleted successfully.');
@@ -135,10 +128,7 @@ const AssignmentsManager = () => {
 
       const response = await fetch(url, {
         method,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
+        headers: getHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(payload)
       });
 
