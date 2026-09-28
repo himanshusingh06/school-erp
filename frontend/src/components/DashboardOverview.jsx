@@ -129,9 +129,40 @@ const DashboardOverview = () => {
 
   return (
     <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-2xl font-semibold tracking-tight text-slate-900">Overview</h2>
-        <p className="text-sm text-slate-500">Your personalized academic dashboard.</p>
+      {/* Institutional School Banner */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 p-5 sm:p-6 text-white shadow-md border border-amber-400/20">
+        <div className="absolute right-0 top-0 h-full w-1/3 bg-amber-400/5 blur-3xl pointer-events-none" />
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <img
+              src="/school-logo.png"
+              alt="Savarkar Vidya Mandir"
+              className="h-16 w-16 rounded-full object-cover border-2 border-amber-400/60 shadow-lg bg-white/10 shrink-0"
+            />
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white font-heading">
+                  Savarkar Vidya Mandir
+                </h1>
+                <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30">
+                  RTPS 3025/17
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-300 mt-1">
+                Affiliated to CBSE & Bihar Board • Mahendru, Patna - 800006
+              </p>
+              <p className="text-[11px] text-amber-300/80 italic mt-0.5">
+                "कृण्वन्तो विश्वमार्यम्" • Shaping Tomorrow's Leaders Today
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 shrink-0 self-start md:self-auto">
+            <div className="bg-white/10 backdrop-blur-xs px-3.5 py-2 rounded-xl border border-white/10 text-left md:text-right">
+              <span className="text-[10px] uppercase tracking-wider text-slate-400 block">Active Portal</span>
+              <span className="text-sm font-bold text-amber-300 capitalize">{user.role} Dashboard</span>
+            </div>
+          </div>
+        </div>
       </div>
 
       <NoticeBoard />

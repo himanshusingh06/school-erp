@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './components/Login';
+import LandingPage from './components/LandingPage';
 import DashboardLayout from './components/Dashboard';
 import DashboardOverview from './components/DashboardOverview';
 import UsersManager from './components/UsersManager';
@@ -34,7 +35,7 @@ function App() {
     <Router>
       <div className="min-h-screen bg-slate-50 font-sans text-slate-900 selection:bg-blue-100">
         <Routes>
-          <Route path="/" element={<Navigate to="/login" />} />
+          <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<Login />} />
           <Route path="/dashboard" element={<DashboardLayout />}>
             <Route index element={<DashboardOverview />} />

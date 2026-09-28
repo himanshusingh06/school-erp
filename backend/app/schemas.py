@@ -515,5 +515,28 @@ class SessionContextResponse(BaseModel):
     target_session_name: str
     is_active_session: bool
 
+class AdmissionInquiryCreate(BaseModel):
+    student_name: str
+    parent_name: str
+    phone: str
+    email: Optional[str] = None
+    grade: str
+    previous_school: Optional[str] = None
+    address: Optional[str] = None
+    message: Optional[str] = None
 
+class AdmissionInquiryResponse(BaseModel):
+    id: int
+    student_name: str
+    parent_name: str
+    phone: str
+    email: Optional[str] = None
+    grade: str
+    previous_school: Optional[str] = None
+    address: Optional[str] = None
+    message: Optional[str] = None
+    status: str
+    created_at: Optional[str] = None
 
+    class Config:
+        from_attributes = True

@@ -652,3 +652,14 @@ def delete_exam_timetable(exam_id: int, db: Session = Depends(get_db), ctx = Dep
     if not deleted:
         raise HTTPException(status_code=404, detail="Exam slot not found")
     return {"detail": "Exam slot deleted"}
+
+@app.post("/public/inquiries", response_model=schemas.AdmissionInquiryResponse)
+def submit_public_inquiry(inquiry_data: schemas.AdmissionInquiryCreate, db: Session = Depends(get_db)):
+    return crud.create_admission_inquiry(db, inquiry_data)
+
+@app.get("/admin/inquiries", response_model=List[schemas.AdmissionInquiryResponse])
+def get_all_inquiries(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), ctx = Depends(get_session_context)):
+    target_id, active_id, user, role = ctx
+    if role != "admin":
+        raise HTTPException(status_code=403, detail="Not authorized")
+    return crud.get_admission_inquiries(db, skip=skip, limit=limit)

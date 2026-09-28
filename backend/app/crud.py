@@ -1128,3 +1128,13 @@ def delete_exam_timetable(db: Session, exam_id: int):
         db.delete(db_exam)
         db.commit()
     return db_exam
+
+def create_admission_inquiry(db: Session, data: schemas.AdmissionInquiryCreate):
+    inquiry = models.AdmissionInquiry(**data.model_dump())
+    db.add(inquiry)
+    db.commit()
+    db.refresh(inquiry)
+    return inquiry
+
+def get_admission_inquiries(db: Session, skip: int = 0, limit: int = 100):
+    return db.query(models.AdmissionInquiry).order_by(models.AdmissionInquiry.id.desc()).offset(skip).limit(limit).all()

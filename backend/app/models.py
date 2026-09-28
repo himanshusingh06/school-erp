@@ -265,11 +265,21 @@ class ExamTimetable(Base):
     start_time = Column(String, nullable=False)
     end_time = Column(String, nullable=False)
     created_by = Column(Integer, ForeignKey("users.id"), nullable=False)
-    
     classroom = relationship("ClassRoom")
     subject = relationship("Subject")
     author = relationship("User")
     session = relationship("AcademicSession")
 
-
-
+class AdmissionInquiry(Base):
+    __tablename__ = "admission_inquiries"
+    id = Column(Integer, primary_key=True, index=True)
+    student_name = Column(String, nullable=False)
+    parent_name = Column(String, nullable=False)
+    phone = Column(String, nullable=False)
+    email = Column(String, nullable=True)
+    grade = Column(String, nullable=False)
+    previous_school = Column(String, nullable=True)
+    address = Column(String, nullable=True)
+    message = Column(String, nullable=True)
+    status = Column(String, default="pending")
+    created_at = Column(String, nullable=True, default=lambda: datetime.utcnow().isoformat())

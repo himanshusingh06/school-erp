@@ -81,14 +81,22 @@ export function AppSidebar({ role, onLogout }) {
   return (
     <Sidebar>
       <SidebarHeader>
-        <div className="flex items-center gap-2 px-2 py-4">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white">
-            <GraduationCap className="h-5 w-5" />
-          </div>
-          <div className="flex flex-col">
-            <span className="text-lg font-bold leading-none tracking-tight">School ERP</span>
-            <span className="text-xs font-medium text-gray-500 uppercase">{role}</span>
-          </div>
+        <div className="flex items-center gap-3 px-3 py-4 border-b border-slate-100">
+          <Link to="/" className="flex items-center gap-2.5 group min-w-0" title="Go to School Website">
+            <img
+              src="/school-logo.png"
+              alt="Savarkar Vidya Mandir Crest"
+              className="h-9 w-9 rounded-full object-cover border-2 border-amber-400/50 shadow-xs shrink-0 group-hover:scale-105 transition-transform"
+            />
+            <div className="flex flex-col min-w-0">
+              <span className="text-sm font-bold text-slate-900 leading-tight truncate group-hover:text-amber-700 transition-colors font-heading">
+                Savarkar Vidya Mandir
+              </span>
+              <span className="text-[10px] font-semibold text-amber-600 uppercase tracking-wider">
+                {role} Portal
+              </span>
+            </div>
+          </Link>
         </div>
       </SidebarHeader>
       <SidebarContent>
@@ -110,10 +118,16 @@ export function AppSidebar({ role, onLogout }) {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="p-4 border-t">
+      <SidebarFooter className="p-3 border-t border-slate-100 flex flex-col gap-2">
+        <Link
+          to="/"
+          className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-slate-50 p-2 text-xs font-medium text-slate-600 hover:text-amber-700 hover:bg-amber-50/60 border border-slate-200/60 transition-colors"
+        >
+          <span>← School Website</span>
+        </Link>
         <button
           onClick={onLogout}
-          className="flex w-full items-center justify-center gap-2 rounded-md bg-gray-100 p-2 text-sm font-medium hover:bg-gray-200"
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-rose-50/80 p-2 text-xs font-semibold text-rose-600 hover:bg-rose-100 transition-colors"
         >
           Logout
         </button>

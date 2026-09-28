@@ -93,15 +93,19 @@ const PrintReceipt = ({ student, payment, feeRecord, onClose }) => {
 
         {/* School Header */}
         <div className="flex flex-col items-center text-center border-b pb-6 border-slate-100">
-          <div className="flex items-center gap-2 mb-2">
-            <div className="h-10 w-10 flex items-center justify-center rounded-lg bg-blue-600 text-white">
-              <span className="text-xl font-bold">AG</span>
+          <div className="flex items-center gap-3 mb-2">
+            <img
+              src="/school-logo.png"
+              alt="Savarkar Vidya Mandir Crest"
+              className="h-12 w-12 rounded-full object-cover border-2 border-amber-400/50 shadow-xs"
+            />
+            <div className="text-left">
+              <h2 className="text-2xl font-bold tracking-tight text-slate-800 font-heading">Savarkar Vidya Mandir</h2>
+              <p className="text-xs text-slate-500">Affiliated to CBSE & Bihar Board • RTPS Code: 3025/17 • Mahendru, Patna - 800006</p>
             </div>
-            <h2 className="text-2xl font-bold tracking-tight text-slate-800">AG ERP Academic School</h2>
           </div>
-          <p className="text-sm text-slate-500">Affiliation No. 123456 • school@agerp.com</p>
-          <div className="mt-4 px-4 py-1.5 bg-blue-50 text-blue-800 text-xs font-semibold rounded-full uppercase tracking-wider">
-            Fee Payment Receipt
+          <div className="mt-3 px-4 py-1 bg-amber-50 border border-amber-200/60 text-amber-800 text-xs font-semibold rounded-full uppercase tracking-wider">
+            Official Fee Payment Receipt
           </div>
         </div>
 
