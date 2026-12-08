@@ -1,0 +1,183 @@
+export const API_BASE = "http://localhost:8000";
+
+export const resolveMediaUrl = (url) => {
+  if (!url) return "";
+  if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:") || url.startsWith("blob:")) {
+    return url;
+  }
+  return `${API_BASE}${url.startsWith("/") ? "" : "/"}${url}`;
+};
+
+export const WEBSITE_SECTIONS = [
+  { id: "hero", label: "Hero Spotlight", desc: "Top banner highlights at the very entrance of the website" },
+  { id: "principal", label: "Principal's Desk", desc: "Principal portrait, handwritten note, and leadership message" },
+  { id: "about", label: "About Us", desc: "School heritage, values, and daily campus culture" },
+  { id: "academics", label: "Academics & Labs", desc: "Classroom learning, science practicals, and academic rigor" },
+  { id: "culture", label: "Culture & Celebrations", desc: "Annual Function, stage performances, and traditional festivals" },
+  { id: "staff", label: "Staff & Teachers", desc: "Faculty spotlights, classroom mentorship, and teacher teamwork" },
+  { id: "beyond", label: "Beyond Classroom & Tours", desc: "Summer camps, art & craft, educational tours, and excursion videos" },
+  { id: "gallery", label: "Main Gallery", desc: "Dedicated visual stories shown directly in the Campus Gallery" },
+];
+
+export const POST_POSITIONS = [
+  { id: "featured", label: "Featured Spotlight", desc: "Primary large hero/lead frame in this section" },
+  { id: "top", label: "Top Showcase", desc: "Secondary prominent card near the top of the section" },
+  { id: "grid", label: "Balanced Grid", desc: "Systematic photo/video grid within the section" },
+  { id: "side", label: "Side Panel", desc: "Paired beside editorial text or callouts" },
+  { id: "carousel", label: "Story Reel / Videos", desc: "Featured strip or video stories showcase" },
+];
+
+export const CARD_SIZES = [
+  { id: "standard", label: "Standard (1x1)" },
+  { id: "wide", label: "Wide Banner (2 Cols)" },
+  { id: "tall", label: "Tall Portrait" },
+];
+
+export const FOCAL_POINTS = [
+  { id: "top", label: "Top (Faces Safe)", cls: "object-top" },
+  { id: "center", label: "Center", cls: "object-center" },
+  { id: "portrait", label: "Lower-Center (Seated Portrait)", cls: "object-[50%_62%]" },
+  { id: "bottom", label: "Bottom", cls: "object-bottom" },
+  { id: "left", label: "Left", cls: "object-left" },
+  { id: "right", label: "Right", cls: "object-right" },
+];
+
+export const getFocalClass = (focal) => {
+  const found = FOCAL_POINTS.find((f) => f.id === focal);
+  return found ? found.cls : "object-center";
+};
+
+export const CARD_GROUPS = [
+  { id: "staff_member", label: "Staff & Teachers", hasImage: true, hasIcon: false },
+  { id: "academic_pillar", label: "Academic Pillars", hasImage: false, hasIcon: true },
+  { id: "activity", label: "Beyond Classroom", hasImage: false, hasIcon: true },
+  { id: "event", label: "Events", hasImage: true, hasIcon: false },
+  { id: "testimonial", label: "Testimonials", hasImage: false, hasIcon: false },
+  { id: "alumni", label: "Alumni", hasImage: true, hasIcon: false },
+  { id: "admission_step", label: "Admission Steps", hasImage: false, hasIcon: false },
+];
+
+export const ICON_CHOICES = [
+  "BookOpen", "Heart", "Target", "Monitor", "Flag", "Users",
+  "Trophy", "FlaskConical", "Book", "Leaf", "Award", "Sparkles", "Star", "GraduationCap"
+];
+
+export const SECTION_VISIBILITY_LABELS = [
+  { key: "hero", label: "Hero Banner" },
+  { key: "about", label: "About Us" },
+  { key: "principal", label: "From the Principal's Desk" },
+  { key: "academics", label: "Academics & Science" },
+  { key: "culture", label: "Culture & Celebrations" },
+  { key: "staff", label: "Dedicated Teachers & Staff" },
+  { key: "beyond", label: "Beyond Classroom & Tours" },
+  { key: "gallery", label: "Campus Photo & Video Gallery" },
+  { key: "admissions", label: "Admissions & Inquiry Form" },
+  { key: "events", label: "Events & Publications" },
+  { key: "testimonials", label: "Parent Testimonials" },
+  { key: "alumni", label: "Proud Alumni" },
+  { key: "contact", label: "Contact Us" },
+];
+
+export const DEFAULT_SITE_SETTINGS = {
+  school_name: "Savarkar Vidya Mandir",
+  school_location: "Mahendru, Patna",
+  school_address: "Mahendru, Patna, Bihar — 800006",
+  affiliation: "CBSE & Bihar Board",
+  grades_range: "Nursery to Class X",
+  rtps_code: "3025/17",
+  motto: "Shaping Tomorrow's Leaders Today",
+  hero_badge: "CBSE & Bihar Board • Nursery to Class X",
+  hero_title: "Shaping Tomorrow's",
+  hero_highlight: "Leaders Today",
+  hero_subtitle:
+    "An institution dedicated to academic brilliance, character formation, and holistic development — nurturing every child into a confident, compassionate, and responsible citizen.",
+  hero_primary_cta: "Explore Our School",
+  hero_secondary_cta: "Apply for Admission",
+  hero_stat_1_value: 25,
+  hero_stat_1_suffix: "+",
+  hero_stat_1_label: "Years of Excellence",
+  hero_stat_2_value: 1000,
+  hero_stat_2_suffix: "+",
+  hero_stat_2_label: "Proud Alumni",
+  hero_stat_3_value: 50,
+  hero_stat_3_suffix: "+",
+  hero_stat_3_label: "Dedicated Faculty",
+  about_eyebrow: "About Us",
+  about_heading: "Welcome to Savarkar Vidya Mandir",
+  about_para_1:
+    "We believe in an environment where timeless values meet forward-thinking innovation. Our mission extends beyond textbooks — cultivating independent thinkers, ethical leaders, and lifelong learners.",
+  about_para_2:
+    "Through rigorous academics, vibrant cultural traditions, experiential science labs, and dedicated mentorship, we empower every student to discover their unique potential and contribute meaningfully to society.",
+  about_quote: "Education is not the learning of facts, but the training of the mind to think.",
+  about_badge_title: "A Legacy of Excellence",
+  principal_eyebrow: "Leadership Message",
+  principal_heading: "From the Principal's Desk",
+  principal_name: "The Principal",
+  principal_designation: "Savarkar Vidya Mandir • Mahendru, Patna",
+  principal_quote:
+    "We deeply value the trust parents place in us and view education as a shared partnership between the institute, teachers, and families.",
+  principal_message:
+    "A warm welcome to Savarkar Vidya Mandir. We strive to provide an empowering educational environment that inspires every learner to reach their highest potential. Our focus extends beyond academic results — our educational philosophy is rooted in blending modern academic excellence with deep-seated cultural and moral values.\n\nEquipped with experienced faculty, modern infrastructure, and student-centric learning methods, we prepare our students to excel academically and contribute meaningfully to society. We believe that every learner is unique. Our dedicated faculty focuses not only on academic excellence, but also on discipline, critical thinking, and holistic development.\n\nWe deeply value the trust parents place in us and view education as a shared partnership between the institute, teachers, and families. I invite you to be a part of our journey towards excellence and wish all our students a fulfilling and successful academic year ahead.",
+  principal_image_url: "/media/website/principal-portrait.jpg",
+  principal_image_focal: "portrait",
+  principal_note_url: "/media/website/principal-note.jpg",
+  show_principal_note: true,
+  academics_eyebrow: "Our Pedagogy",
+  academics_heading: "Academic Excellence & Discovery",
+  academics_intro:
+    "Our five-pillar model balances academic rigor with experiential science labs, character formation, and modern digital fluency.",
+  academics_commitment_title: "Commitment to Quality",
+  academics_commitment_text:
+    "Our curriculum integrates CBSE & Bihar Board guidelines. Computer Education begins from Nursery, and a strict zero private tuition policy ensures every doubt is resolved attentively on campus.",
+  culture_eyebrow: "Heritage & Stage",
+  culture_heading: "Culture, Arts & Annual Celebrations",
+  culture_intro:
+    "From our Annual Function stage to vibrant traditional festivals, students express creativity, teamwork, and cultural pride.",
+  staff_eyebrow: "Faculty & Mentors",
+  staff_heading: "Dedicated Teachers & Mentors",
+  staff_intro:
+    "Experienced educators who combine subject mastery with personal care, nurturing curiosity and discipline inside and outside the classroom.",
+  beyond_eyebrow: "Extracurriculars & Excursions",
+  beyond_heading: "Beyond the Classroom",
+  beyond_intro:
+    "Education comes alive through summer camps, fine arts, teamwork, educational tours, and joyful outdoor experiences.",
+  gallery_eyebrow: "Visual Chronicles",
+  gallery_heading: "Campus Photo & Video Gallery",
+  gallery_intro:
+    "Explore curated moments across academics, cultural celebrations, faculty mentorship, summer workshops, and school excursions.",
+  events_eyebrow: "Happenings",
+  events_heading: "Life at Savarkar Vidya Mandir",
+  admissions_eyebrow: "Join Us",
+  admissions_heading: "Begin Your Journey",
+  admissions_intro: "Our admissions process is designed to be transparent, fair, and welcoming for every family.",
+  testimonials_eyebrow: "Testimonials",
+  testimonials_heading: "What Parents Say",
+  alumni_eyebrow: "Our Pride",
+  alumni_heading: "Our Proud Alumni",
+  alumni_intro: "Our graduates carry the light of knowledge across the globe, excelling in diverse fields.",
+  contact_eyebrow: "Reach Out",
+  contact_heading: "Get in Touch",
+  phone_1: "+91 9939477699",
+  phone_2: "+91 7257969945",
+  phone_3: "+91 9798993006",
+  whatsapp_number: "919939477699",
+  working_days: "Monday — Saturday",
+  working_hours: "8:00 AM — 2:00 PM",
+  footer_tagline:
+    "Shaping character and inspiring excellence. A premier institution dedicated to holistic education in Mahendru, Patna.",
+  sections_visible: {
+    hero: true,
+    about: true,
+    principal: true,
+    academics: true,
+    culture: true,
+    staff: true,
+    beyond: true,
+    gallery: true,
+    admissions: true,
+    events: true,
+    testimonials: true,
+    alumni: true,
+    contact: true,
+  },
+};
