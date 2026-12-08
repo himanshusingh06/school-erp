@@ -2022,6 +2022,7 @@ const WebsiteManager = () => {
                         <img
                           src={resolveMediaUrl(item.media_url)}
                           alt={item.filename}
+                          loading="lazy"
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                         />
                       )}
