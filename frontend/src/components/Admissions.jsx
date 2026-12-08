@@ -27,7 +27,7 @@ const Admissions = () => {
     if (user.role !== "admin") return
     const fetchClasses = async () => {
       try {
-        const res = await fetch("http://localhost:8000/classes/", {
+        const res = await fetch("https://school-erp-7xl9.onrender.com/classes/", {
           headers: { "Authorization": `Bearer ${token}` }
         })
         if (res.ok) {
@@ -53,7 +53,7 @@ const Admissions = () => {
     setSuccess(false)
     
     try {
-      const res = await fetch("http://localhost:8000/admissions/", {
+      const res = await fetch("https://school-erp-7xl9.onrender.com/admissions/", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

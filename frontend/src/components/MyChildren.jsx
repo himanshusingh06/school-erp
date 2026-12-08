@@ -10,7 +10,7 @@ const MyChildren = () => {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    fetch("http://localhost:8000/parents/children-detail", {
+    fetch("https://school-erp-7xl9.onrender.com/parents/children-detail", {
       headers: { "Authorization": `Bearer ${token}` }
     })
     .then(res => res.json())

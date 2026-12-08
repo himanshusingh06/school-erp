@@ -33,7 +33,7 @@ const TakeAttendance = () => {
 
   const fetchTeacherClasses = async () => {
     try {
-      const res = await fetch("http://localhost:8000/classes/", {
+      const res = await fetch("https://school-erp-7xl9.onrender.com/classes/", {
         headers: getHeaders()
       })
       if (res.ok) {
@@ -52,12 +52,12 @@ const TakeAttendance = () => {
   const fetchAttendance = async () => {
     setLoading(true)
     try {
-      const res = await fetch(`http://localhost:8000/attendance/class/${selectedClassId}?date=${selectedDate}`, {
+      const res = await fetch(`https://school-erp-7xl9.onrender.com/attendance/class/${selectedClassId}?date=${selectedDate}`, {
         headers: getHeaders()
       })
       if (res.ok) {
         const data = await res.json()
-        const stuRes = await fetch(`http://localhost:8000/classes/${selectedClassId}/students`, {
+        const stuRes = await fetch(`https://school-erp-7xl9.onrender.com/classes/${selectedClassId}/students`, {
           headers: getHeaders()
         })
         let loadedStudents = []
@@ -113,7 +113,7 @@ const TakeAttendance = () => {
         records: records
       }
 
-      const res = await fetch(`http://localhost:8000/attendance/class/${selectedClassId}/bulk`, {
+      const res = await fetch(`https://school-erp-7xl9.onrender.com/attendance/class/${selectedClassId}/bulk`, {
         method: "POST",
         headers: getHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(payload)

@@ -30,9 +30,9 @@ const ScheduleManager = () => {
         const headers = { "Authorization": `Bearer ${token}` }
         
         const [clsRes, usrRes, subRes] = await Promise.all([
-          fetch("http://localhost:8000/classes/", { headers }),
-          fetch("http://localhost:8000/users/", { headers }),
-          fetch("http://localhost:8000/subjects/", { headers }).catch(() => ({ ok: true, json: () => [] })) // Fallback if no endpoint
+          fetch("https://school-erp-7xl9.onrender.com/classes/", { headers }),
+          fetch("https://school-erp-7xl9.onrender.com/users/", { headers }),
+          fetch("https://school-erp-7xl9.onrender.com/subjects/", { headers }).catch(() => ({ ok: true, json: () => [] })) // Fallback if no endpoint
         ])
         
         if (clsRes.ok) setClasses(await clsRes.json())
@@ -62,7 +62,7 @@ const ScheduleManager = () => {
   const fetchSchedule = async () => {
     setLoadingSchedule(true)
     try {
-      const res = await fetch(`http://localhost:8000/schedule/class/${selectedClassId}`, {
+      const res = await fetch(`https://school-erp-7xl9.onrender.com/schedule/class/${selectedClassId}`, {
         headers: { "Authorization": `Bearer ${token}` }
       })
       if (res.ok) {
@@ -79,7 +79,7 @@ const ScheduleManager = () => {
     e.preventDefault()
     if (!selectedClassId) return
     try {
-      const res = await fetch("http://localhost:8000/schedule/assign", {
+      const res = await fetch("https://school-erp-7xl9.onrender.com/schedule/assign", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

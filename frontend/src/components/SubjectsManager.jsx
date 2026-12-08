@@ -23,7 +23,7 @@ const SubjectsManager = () => {
 
   const fetchSubjects = async () => {
     try {
-      const res = await fetch("http://localhost:8000/subjects/", {
+      const res = await fetch("https://school-erp-7xl9.onrender.com/subjects/", {
         headers: { "Authorization": `Bearer ${token}` }
       })
       if (res.ok) {
@@ -39,7 +39,7 @@ const SubjectsManager = () => {
   const handleDelete = async (id) => {
     if (!confirm("Are you sure you want to delete this subject?")) return
     try {
-      const res = await fetch(`http://localhost:8000/subjects/${id}`, {
+      const res = await fetch(`https://school-erp-7xl9.onrender.com/subjects/${id}`, {
         method: "DELETE",
         headers: { "Authorization": `Bearer ${token}` }
       })
@@ -52,7 +52,7 @@ const SubjectsManager = () => {
   const handleCreateOrUpdate = async (e) => {
     e.preventDefault()
     try {
-      const url = editMode ? `http://localhost:8000/subjects/${editingId}` : "http://localhost:8000/subjects/"
+      const url = editMode ? `https://school-erp-7xl9.onrender.com/subjects/${editingId}` : "https://school-erp-7xl9.onrender.com/subjects/"
       const method = editMode ? "PUT" : "POST"
 
       const res = await fetch(url, {

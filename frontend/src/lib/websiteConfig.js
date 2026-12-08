@@ -1,4 +1,4 @@
-export const API_BASE = "http://localhost:8000";
+export const API_BASE = "https://school-erp-7xl9.onrender.com";
 
 export const resolveMediaUrl = (url) => {
   if (!url) return "";

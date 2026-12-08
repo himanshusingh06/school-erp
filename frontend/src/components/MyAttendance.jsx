@@ -12,7 +12,7 @@ const MyAttendance = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("http://localhost:8000/students/my-attendance", {
+    fetch("https://school-erp-7xl9.onrender.com/students/my-attendance", {
       headers: getHeaders()
     })
       .then(res => res.json())

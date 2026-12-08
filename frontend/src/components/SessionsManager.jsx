@@ -20,7 +20,7 @@ const SessionsManager = () => {
 
   const fetchSessions = () => {
     setLoading(true)
-    fetch("http://localhost:8000/sessions/", {
+    fetch("https://school-erp-7xl9.onrender.com/sessions/", {
       headers: getHeaders()
     })
     .then(res => res.json())
@@ -42,8 +42,8 @@ const SessionsManager = () => {
     e.preventDefault()
     const method = editingSession ? "PUT" : "POST"
     const url = editingSession 
-      ? `http://localhost:8000/sessions/${editingSession.id}` 
-      : "http://localhost:8000/sessions/"
+      ? `https://school-erp-7xl9.onrender.com/sessions/${editingSession.id}` 
+      : "https://school-erp-7xl9.onrender.com/sessions/"
 
     try {
       const res = await fetch(url, {
@@ -65,7 +65,7 @@ const SessionsManager = () => {
 
   const handleActivate = async (id) => {
     try {
-      const res = await fetch(`http://localhost:8000/sessions/${id}/activate`, {
+      const res = await fetch(`https://school-erp-7xl9.onrender.com/sessions/${id}/activate`, {
         method: "POST",
         headers: getHeaders()
       })

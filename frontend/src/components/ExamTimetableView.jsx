@@ -21,14 +21,14 @@ const ExamTimetableView = () => {
     setLoading(true);
     try {
       if (user.role === "student") {
-        const res = await fetch("http://localhost:8000/students/my-profile", {
+        const res = await fetch("https://school-erp-7xl9.onrender.com/students/my-profile", {
           headers: getHeaders()
         });
         if (res.ok) {
           const data = await res.json();
           setStudentProfile(data);
           if (data.class_name) {
-            const classRes = await fetch("http://localhost:8000/classes/", {
+            const classRes = await fetch("https://school-erp-7xl9.onrender.com/classes/", {
               headers: getHeaders()
             });
             if (classRes.ok) {
@@ -47,13 +47,13 @@ const ExamTimetableView = () => {
           }
         }
       } else if (user.role === "parent") {
-        const res = await fetch("http://localhost:8000/parents/children", {
+        const res = await fetch("https://school-erp-7xl9.onrender.com/parents/children", {
           headers: getHeaders()
         });
         if (res.ok) {
           const children = await res.json();
           if (children.length > 0 && children[0].class_name) {
-            const classRes = await fetch("http://localhost:8000/classes/", {
+            const classRes = await fetch("https://school-erp-7xl9.onrender.com/classes/", {
               headers: getHeaders()
             });
             if (classRes.ok) {
@@ -84,7 +84,7 @@ const ExamTimetableView = () => {
 
   const fetchExams = async (classId) => {
     try {
-      const res = await fetch(`http://localhost:8000/exams/timetable/${classId}`, {
+      const res = await fetch(`https://school-erp-7xl9.onrender.com/exams/timetable/${classId}`, {
         headers: getHeaders()
       });
       if (res.ok) {

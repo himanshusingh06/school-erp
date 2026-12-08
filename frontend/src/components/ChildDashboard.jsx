@@ -24,7 +24,7 @@ const ChildDashboard = () => {
 
   useEffect(() => {
     // Fetch student basic details (using children-detail)
-    fetch("http://localhost:8000/parents/children-detail", {
+    fetch("https://school-erp-7xl9.onrender.com/parents/children-detail", {
       headers: { "Authorization": `Bearer ${token}` }
     })
       .then(res => res.json())
@@ -38,7 +38,7 @@ const ChildDashboard = () => {
       .finally(() => setLoading(false));
 
     // Fetch attendance
-    fetch(`http://localhost:8000/attendance/student/${studentId}`, {
+    fetch(`https://school-erp-7xl9.onrender.com/attendance/student/${studentId}`, {
       headers: { "Authorization": `Bearer ${token}` }
     })
       .then(res => res.json())
@@ -48,7 +48,7 @@ const ChildDashboard = () => {
       .catch(console.error);
 
     // Fetch fees
-    fetch(`http://localhost:8000/fees/student/${studentId}`, {
+    fetch(`https://school-erp-7xl9.onrender.com/fees/student/${studentId}`, {
       headers: { "Authorization": `Bearer ${token}` }
     })
       .then(res => res.json())
@@ -58,7 +58,7 @@ const ChildDashboard = () => {
       .catch(console.error);
 
     // Fetch marks/results
-    fetch(`http://localhost:8000/marks/student/${studentId}`, {
+    fetch(`https://school-erp-7xl9.onrender.com/marks/student/${studentId}`, {
       headers: { "Authorization": `Bearer ${token}` }
     })
       .then(res => res.json())

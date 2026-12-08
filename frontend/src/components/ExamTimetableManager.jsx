@@ -39,7 +39,7 @@ const ExamTimetableManager = () => {
 
   const fetchClasses = async () => {
     try {
-      const res = await fetch("http://localhost:8000/classes/", {
+      const res = await fetch("https://school-erp-7xl9.onrender.com/classes/", {
         headers: getHeaders()
       });
       if (res.ok) setClasses(await res.json());
@@ -50,7 +50,7 @@ const ExamTimetableManager = () => {
 
   const fetchSubjects = async () => {
     try {
-      const res = await fetch("http://localhost:8000/subjects/", {
+      const res = await fetch("https://school-erp-7xl9.onrender.com/subjects/", {
         headers: getHeaders()
       });
       if (res.ok) setSubjects(await res.json());
@@ -62,7 +62,7 @@ const ExamTimetableManager = () => {
   const fetchExams = async (classId) => {
     setLoading(true);
     try {
-      const res = await fetch(`http://localhost:8000/exams/timetable/${classId}`, {
+      const res = await fetch(`https://school-erp-7xl9.onrender.com/exams/timetable/${classId}`, {
         headers: getHeaders()
       });
       if (res.ok) {
@@ -94,7 +94,7 @@ const ExamTimetableManager = () => {
     };
 
     try {
-      const res = await fetch("http://localhost:8000/exams/timetable/", {
+      const res = await fetch("https://school-erp-7xl9.onrender.com/exams/timetable/", {
         method: "POST",
         headers: getHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(payload)
@@ -118,7 +118,7 @@ const ExamTimetableManager = () => {
   const handleDelete = async (examId) => {
     if (!window.confirm("Are you sure you want to delete this exam slot?")) return;
     try {
-      const res = await fetch(`http://localhost:8000/exams/timetable/${examId}`, {
+      const res = await fetch(`https://school-erp-7xl9.onrender.com/exams/timetable/${examId}`, {
         method: "DELETE",
         headers: getHeaders()
       });

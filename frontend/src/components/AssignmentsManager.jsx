@@ -29,7 +29,7 @@ const AssignmentsManager = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const classesRes = await fetch('http://localhost:8000/classes/', {
+      const classesRes = await fetch('https://school-erp-7xl9.onrender.com/classes/', {
         headers: getHeaders()
       });
       
@@ -41,7 +41,7 @@ const AssignmentsManager = () => {
       
       let allAssignments = [];
       for (const cls of classesData) {
-        const assignRes = await fetch(`http://localhost:8000/assignments/?class_id=${cls.id}`, {
+        const assignRes = await fetch(`https://school-erp-7xl9.onrender.com/assignments/?class_id=${cls.id}`, {
           headers: getHeaders()
         });
         if (assignRes.ok) {
@@ -87,7 +87,7 @@ const AssignmentsManager = () => {
   const handleDelete = async (id) => {
     if (!window.confirm("Are you sure you want to delete this assignment?")) return;
     try {
-      const response = await fetch(`http://localhost:8000/assignments/${id}`, {
+      const response = await fetch(`https://school-erp-7xl9.onrender.com/assignments/${id}`, {
         method: 'DELETE',
         headers: getHeaders()
       });
@@ -121,8 +121,8 @@ const AssignmentsManager = () => {
 
     try {
       const url = editId 
-        ? `http://localhost:8000/assignments/${editId}`
-        : 'http://localhost:8000/assignments/';
+        ? `https://school-erp-7xl9.onrender.com/assignments/${editId}`
+        : 'https://school-erp-7xl9.onrender.com/assignments/';
       
       const method = editId ? 'PUT' : 'POST';
 

@@ -22,7 +22,7 @@ const SessionHistory = () => {
     
     const fetchSessions = async () => {
       try {
-        const res = await fetch("http://localhost:8000/sessions/", {
+        const res = await fetch("https://school-erp-7xl9.onrender.com/sessions/", {
           headers: getHeaders()
         })
         if (res.ok) {
@@ -48,8 +48,8 @@ const SessionHistory = () => {
         const headers = getHeaders()
         
         const [stuRes, marksRes] = await Promise.all([
-          fetch(`http://localhost:8000/history/sessions/${selectedSessionId}/students`, { headers }),
-          fetch(`http://localhost:8000/history/sessions/${selectedSessionId}/marks`, { headers })
+          fetch(`https://school-erp-7xl9.onrender.com/history/sessions/${selectedSessionId}/students`, { headers }),
+          fetch(`https://school-erp-7xl9.onrender.com/history/sessions/${selectedSessionId}/marks`, { headers })
         ])
         
         if (stuRes.ok) setStudents(await stuRes.json())

@@ -17,7 +17,7 @@ const TeacherTimetable = () => {
 
   const fetchClasses = async () => {
     try {
-      const res = await fetch("http://localhost:8000/classes/", {
+      const res = await fetch("https://school-erp-7xl9.onrender.com/classes/", {
         headers: { "Authorization": `Bearer ${token}` }
       })
       if (res.ok) {
@@ -42,7 +42,7 @@ const TeacherTimetable = () => {
   const fetchTimetable = async (classId) => {
     setLoading(true)
     try {
-      const res = await fetch(`http://localhost:8000/timetable/class/${classId}`, {
+      const res = await fetch(`https://school-erp-7xl9.onrender.com/timetable/class/${classId}`, {
         headers: { "Authorization": `Bearer ${token}` }
       })
       if (res.ok) {

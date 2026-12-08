@@ -18,7 +18,7 @@ const Profile = () => {
   const [status, setStatus] = useState({ type: "", message: "" })
 
   useEffect(() => {
-    fetch("http://localhost:8000/users/me", {
+    fetch("https://school-erp-7xl9.onrender.com/users/me", {
       headers: { "Authorization": `Bearer ${token}` }
     })
     .then(res => res.json())
@@ -45,7 +45,7 @@ const Profile = () => {
     }
 
     try {
-      const res = await fetch("http://localhost:8000/users/me/profile", {
+      const res = await fetch("https://school-erp-7xl9.onrender.com/users/me/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
         body: JSON.stringify(payload)

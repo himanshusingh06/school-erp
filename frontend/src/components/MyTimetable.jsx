@@ -16,13 +16,13 @@ const MyTimetable = () => {
   const fetchProfileAndTimetable = async () => {
     setLoading(true)
     try {
-      const res = await fetch("http://localhost:8000/students/my-profile", {
+      const res = await fetch("https://school-erp-7xl9.onrender.com/students/my-profile", {
         headers: { "Authorization": `Bearer ${token}` }
       })
       if (res.ok) {
         const profile = await res.json()
         if (profile.class_name) {
-          const classRes = await fetch("http://localhost:8000/classes/", {
+          const classRes = await fetch("https://school-erp-7xl9.onrender.com/classes/", {
             headers: { "Authorization": `Bearer ${token}` }
           })
           if (classRes.ok) {
@@ -43,7 +43,7 @@ const MyTimetable = () => {
 
   const fetchTimetable = async (classId) => {
     try {
-      const res = await fetch(`http://localhost:8000/timetable/class/${classId}`, {
+      const res = await fetch(`https://school-erp-7xl9.onrender.com/timetable/class/${classId}`, {
         headers: { "Authorization": `Bearer ${token}` }
       })
       if (res.ok) {

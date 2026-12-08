@@ -116,7 +116,7 @@ const Dashboard = () => {
       return
     }
     
-    fetch("http://localhost:8000/users/me", {
+    fetch("https://school-erp-7xl9.onrender.com/users/me", {
       headers: { "Authorization": `Bearer ${token}` }
     })
     .then(res => {

@@ -14,7 +14,7 @@ const NoticeBoard = () => {
   useEffect(() => {
     const fetchNotices = async () => {
       try {
-        const res = await fetch("http://localhost:8000/notices/", {
+        const res = await fetch("https://school-erp-7xl9.onrender.com/notices/", {
           headers: getHeaders()
         });
         if (res.ok) {

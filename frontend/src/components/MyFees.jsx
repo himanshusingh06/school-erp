@@ -29,7 +29,7 @@ const MyFees = () => {
 
     const fetchData = async () => {
       try {
-        const profileRes = await fetch("http://localhost:8000/students/my-profile", {
+        const profileRes = await fetch("https://school-erp-7xl9.onrender.com/students/my-profile", {
           headers: getHeaders()
         });
         if (profileRes.ok) {
@@ -37,7 +37,7 @@ const MyFees = () => {
           setStudentDetails(profileData);
         }
 
-        const feesRes = await fetch(`http://localhost:8000/fees/student/${studentProfileId}`, {
+        const feesRes = await fetch(`https://school-erp-7xl9.onrender.com/fees/student/${studentProfileId}`, {
           headers: getHeaders()
         });
         if (feesRes.ok) {

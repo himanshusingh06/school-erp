@@ -40,7 +40,7 @@ const Login = () => {
     formData.append("password", password);
 
     try {
-      const response = await fetch("http://localhost:8000/token", {
+      const response = await fetch("https://school-erp-7xl9.onrender.com/token", {
         method: "POST",
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",

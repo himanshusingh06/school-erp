@@ -23,7 +23,7 @@ const DashboardOverview = () => {
 
   const fetchLinkedParent = async () => {
     try {
-      const res = await fetch("http://localhost:8000/students/my-parent", {
+      const res = await fetch("https://school-erp-7xl9.onrender.com/students/my-parent", {
         headers: getHeaders()
       })
       if (res.ok) {
@@ -42,7 +42,7 @@ const DashboardOverview = () => {
 
   const fetchStudentAttendance = async () => {
     try {
-      const res = await fetch("http://localhost:8000/students/my-attendance", {
+      const res = await fetch("https://school-erp-7xl9.onrender.com/students/my-attendance", {
         headers: getHeaders()
       })
       if (res.ok) {
@@ -66,7 +66,7 @@ const DashboardOverview = () => {
       fetchStudentAttendance()
     } else if (user.role === "parent") {
       setLoading(true)
-      fetch("http://localhost:8000/parents/children", {
+      fetch("https://school-erp-7xl9.onrender.com/parents/children", {
         headers: getHeaders()
       })
       .then(res => res.json())
@@ -76,7 +76,7 @@ const DashboardOverview = () => {
       })
       .catch(console.error)
     } else if (user.role === "admin" || user.role === "accountant") {
-      fetch("http://localhost:8000/admin/stats", {
+      fetch("https://school-erp-7xl9.onrender.com/admin/stats", {
         headers: getHeaders()
       })
       .then(res => res.json())
@@ -88,7 +88,7 @@ const DashboardOverview = () => {
   const handleLinkParent = async (e) => {
     e.preventDefault()
     try {
-      const res = await fetch("http://localhost:8000/students/link-parent", {
+      const res = await fetch("https://school-erp-7xl9.onrender.com/students/link-parent", {
         method: "POST",
         headers: getHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(parentForm)
@@ -109,7 +109,7 @@ const DashboardOverview = () => {
   const handleEditParent = async (e) => {
     e.preventDefault()
     try {
-      const res = await fetch("http://localhost:8000/students/my-parent", {
+      const res = await fetch("https://school-erp-7xl9.onrender.com/students/my-parent", {
         method: "PUT",
         headers: getHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(editParentForm)

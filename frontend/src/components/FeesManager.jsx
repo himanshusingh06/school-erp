@@ -31,10 +31,10 @@ const FeesManager = () => {
     setLoading(true);
     try {
       const [classesRes, configsRes] = await Promise.all([
-        fetch('http://localhost:8000/classes/', {
+        fetch('https://school-erp-7xl9.onrender.com/classes/', {
           headers: getHeaders()
         }),
-        fetch('http://localhost:8000/fees/class-config', {
+        fetch('https://school-erp-7xl9.onrender.com/fees/class-config', {
           headers: getHeaders()
         })
       ]);
@@ -97,7 +97,7 @@ const FeesManager = () => {
     if (!window.confirm("Are you sure you want to delete this fee configuration? All associated pending fees for students will be removed.")) return;
     
     try {
-      const response = await fetch(`http://localhost:8000/fees/class-config/${configId}`, {
+      const response = await fetch(`https://school-erp-7xl9.onrender.com/fees/class-config/${configId}`, {
         method: 'DELETE',
         headers: getHeaders()
       });
@@ -141,8 +141,8 @@ const FeesManager = () => {
 
     try {
       const url = editConfigId 
-        ? `http://localhost:8000/fees/class-config/${editConfigId}`
-        : 'http://localhost:8000/fees/class-config';
+        ? `https://school-erp-7xl9.onrender.com/fees/class-config/${editConfigId}`
+        : 'https://school-erp-7xl9.onrender.com/fees/class-config';
       
       const response = await fetch(url, {
         method: editConfigId ? 'PUT' : 'POST',

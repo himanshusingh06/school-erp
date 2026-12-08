@@ -24,7 +24,7 @@ const UsersManager = () => {
 
   const fetchUsers = async () => {
     try {
-      const res = await fetch("http://localhost:8000/users/", {
+      const res = await fetch("https://school-erp-7xl9.onrender.com/users/", {
         headers: { "Authorization": `Bearer ${token}` }
       })
       if (res.ok) {
@@ -40,7 +40,7 @@ const UsersManager = () => {
   const handleDelete = async (id) => {
     if (!confirm("Are you sure you want to delete this user?")) return
     try {
-      const res = await fetch(`http://localhost:8000/users/${id}`, {
+      const res = await fetch(`https://school-erp-7xl9.onrender.com/users/${id}`, {
         method: "DELETE",
         headers: { "Authorization": `Bearer ${token}` }
       })
@@ -60,7 +60,7 @@ const UsersManager = () => {
     }
 
     try {
-      const url = editMode ? `http://localhost:8000/users/${editingId}` : "http://localhost:8000/users/"
+      const url = editMode ? `https://school-erp-7xl9.onrender.com/users/${editingId}` : "https://school-erp-7xl9.onrender.com/users/"
       const method = editMode ? "PUT" : "POST"
 
       const res = await fetch(url, {

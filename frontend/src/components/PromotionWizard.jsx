@@ -77,7 +77,7 @@ const PromotionWizard = () => {
 
   // Fetch Sessions and Classes on mount
   useEffect(() => {
-    fetch("http://localhost:8000/sessions/", { headers: getHeaders() })
+    fetch("https://school-erp-7xl9.onrender.com/sessions/", { headers: getHeaders() })
       .then(res => res.json())
       .then(data => {
         const sessList = Array.isArray(data) ? data : []
@@ -99,7 +99,7 @@ const PromotionWizard = () => {
       })
       .catch(console.error)
 
-    fetch("http://localhost:8000/classes/", { headers: getHeaders() })
+    fetch("https://school-erp-7xl9.onrender.com/classes/", { headers: getHeaders() })
       .then(res => res.json())
       .then(data => setClasses(Array.isArray(data) ? data : []))
       .catch(console.error)
@@ -114,9 +114,9 @@ const PromotionWizard = () => {
 
     setLoadingStudents(true)
 
-    const fetchSourceStudents = fetch(`http://localhost:8000/sessions/${sourceSessionId}/students`, { headers: getHeaders() }).then(r => r.json())
+    const fetchSourceStudents = fetch(`https://school-erp-7xl9.onrender.com/sessions/${sourceSessionId}/students`, { headers: getHeaders() }).then(r => r.json())
     const fetchTargetStudents = targetSessionId 
-      ? fetch(`http://localhost:8000/sessions/${targetSessionId}/students`, { headers: getHeaders() }).then(r => r.json()).catch(() => [])
+      ? fetch(`https://school-erp-7xl9.onrender.com/sessions/${targetSessionId}/students`, { headers: getHeaders() }).then(r => r.json()).catch(() => [])
       : Promise.resolve([])
 
     Promise.all([fetchSourceStudents, fetchTargetStudents])
@@ -323,7 +323,7 @@ const PromotionWizard = () => {
       setSubmitStatus("loading")
       setSubmitMessage("Executing promotion via atomic database transaction...")
       
-      const res = await fetch("http://localhost:8000/sessions/promote", {
+      const res = await fetch("https://school-erp-7xl9.onrender.com/sessions/promote", {
         method: "POST",
         headers: getHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(payload)

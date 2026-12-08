@@ -53,7 +53,7 @@ const CollectFees = () => {
     setFees([]);
 
     try {
-      const response = await fetch(`http://localhost:8000/students/search?registration_number=${encodeURIComponent(searchReg.trim())}`, {
+      const response = await fetch(`https://school-erp-7xl9.onrender.com/students/search?registration_number=${encodeURIComponent(searchReg.trim())}`, {
         headers: getHeaders()
       });
 
@@ -74,7 +74,7 @@ const CollectFees = () => {
 
   const fetchStudentFees = async (studentProfileId) => {
     try {
-      const response = await fetch(`http://localhost:8000/fees/student/${studentProfileId}`, {
+      const response = await fetch(`https://school-erp-7xl9.onrender.com/fees/student/${studentProfileId}`, {
         headers: getHeaders()
       });
       if (response.ok) {
@@ -150,7 +150,7 @@ const CollectFees = () => {
     };
 
     try {
-      const response = await fetch(`http://localhost:8000/fees/${selectedFee.id}/pay`, {
+      const response = await fetch(`https://school-erp-7xl9.onrender.com/fees/${selectedFee.id}/pay`, {
         method: 'POST',
         headers: getHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(payload)
@@ -159,7 +159,7 @@ const CollectFees = () => {
       if (response.ok) {
         const paymentResponse = await response.json();
         
-        const updatedFeesResponse = await fetch(`http://localhost:8000/fees/student/${student.student_profile_id}`, {
+        const updatedFeesResponse = await fetch(`https://school-erp-7xl9.onrender.com/fees/student/${student.student_profile_id}`, {
           headers: getHeaders()
         });
 

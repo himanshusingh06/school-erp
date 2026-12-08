@@ -13,7 +13,7 @@ export const SessionProvider = ({ children, user }) => {
   const fetchSessions = async () => {
     if (!token) return;
     try {
-      const res = await fetch("http://localhost:8000/sessions/", {
+      const res = await fetch("https://school-erp-7xl9.onrender.com/sessions/", {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {

@@ -27,7 +27,7 @@ const NoticeManager = () => {
   const fetchNotices = async () => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:8000/notices/', {
+      const response = await fetch('https://school-erp-7xl9.onrender.com/notices/', {
         headers: getHeaders()
       });
       if (response.ok) {
@@ -66,7 +66,7 @@ const NoticeManager = () => {
   const handleDelete = async (id) => {
     if (!window.confirm("Are you sure you want to delete this notice?")) return;
     try {
-      const response = await fetch(`http://localhost:8000/notices/${id}`, {
+      const response = await fetch(`https://school-erp-7xl9.onrender.com/notices/${id}`, {
         method: 'DELETE',
         headers: getHeaders()
       });
@@ -99,8 +99,8 @@ const NoticeManager = () => {
 
     try {
       const url = editId 
-        ? `http://localhost:8000/notices/${editId}`
-        : 'http://localhost:8000/notices/';
+        ? `https://school-erp-7xl9.onrender.com/notices/${editId}`
+        : 'https://school-erp-7xl9.onrender.com/notices/';
       
       const method = editId ? 'PUT' : 'POST';
 

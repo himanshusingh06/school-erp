@@ -40,11 +40,11 @@ const ClassesManager = () => {
 
   const fetchSubjectsAndTeachers = async () => {
     try {
-      const subsRes = await fetch("http://localhost:8000/subjects/", { headers: getHeaders() })
+      const subsRes = await fetch("https://school-erp-7xl9.onrender.com/subjects/", { headers: getHeaders() })
       if (subsRes.ok) setSubjects(await subsRes.json())
 
       if (user.role === "admin") {
-        const teachRes = await fetch("http://localhost:8000/users/?role=teacher", { headers: getHeaders() })
+        const teachRes = await fetch("https://school-erp-7xl9.onrender.com/users/?role=teacher", { headers: getHeaders() })
         if (teachRes.ok) {
           const allUsers = await teachRes.json()
           setTeachers(allUsers.filter(u => u.role === "teacher"))
@@ -57,7 +57,7 @@ const ClassesManager = () => {
 
   const fetchClasses = async () => {
     try {
-      const res = await fetch("http://localhost:8000/classes/", {
+      const res = await fetch("https://school-erp-7xl9.onrender.com/classes/", {
         headers: getHeaders()
       })
       if (res.ok) {
@@ -73,7 +73,7 @@ const ClassesManager = () => {
   const handleDelete = async (id) => {
     if (!confirm("Are you sure you want to delete this class?")) return
     try {
-      const res = await fetch(`http://localhost:8000/classes/${id}`, {
+      const res = await fetch(`https://school-erp-7xl9.onrender.com/classes/${id}`, {
         method: "DELETE",
         headers: getHeaders()
       })
@@ -86,7 +86,7 @@ const ClassesManager = () => {
   const handleCreateOrUpdate = async (e) => {
     e.preventDefault()
     try {
-      const url = editMode ? `http://localhost:8000/classes/${editingId}` : "http://localhost:8000/classes/"
+      const url = editMode ? `https://school-erp-7xl9.onrender.com/classes/${editingId}` : "https://school-erp-7xl9.onrender.com/classes/"
       const method = editMode ? "PUT" : "POST"
 
       const res = await fetch(url, {
@@ -128,7 +128,7 @@ const ClassesManager = () => {
 
   const fetchTimetableSlots = async (classId) => {
     try {
-      const res = await fetch(`http://localhost:8000/timetable/class/${classId}`, {
+      const res = await fetch(`https://school-erp-7xl9.onrender.com/timetable/class/${classId}`, {
         headers: getHeaders()
       })
       if (res.ok) setTimetableSlots(await res.json())
@@ -148,7 +148,7 @@ const ClassesManager = () => {
         subject_id: parseInt(newSlot.subject_id),
         teacher_id: parseInt(newSlot.teacher_id)
       }
-      const res = await fetch("http://localhost:8000/timetable/", {
+      const res = await fetch("https://school-erp-7xl9.onrender.com/timetable/", {
         method: "POST",
         headers: getHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(payload)
@@ -168,7 +168,7 @@ const ClassesManager = () => {
   const handleDeleteSlot = async (slotId) => {
     if (!confirm("Delete this slot?")) return
     try {
-      const res = await fetch(`http://localhost:8000/timetable/${slotId}`, {
+      const res = await fetch(`https://school-erp-7xl9.onrender.com/timetable/${slotId}`, {
         method: "DELETE",
         headers: getHeaders()
       })
@@ -184,7 +184,7 @@ const ClassesManager = () => {
     setSelectedTeacher(row.class_teacher_id || "")
     
     try {
-      const res = await fetch(`http://localhost:8000/classes/grade/${row.grade}/students`, {
+      const res = await fetch(`https://school-erp-7xl9.onrender.com/classes/grade/${row.grade}/students`, {
         headers: getHeaders()
       })
       if (res.ok) {
@@ -203,12 +203,12 @@ const ClassesManager = () => {
     e.preventDefault()
     if (!selectedTeacher) return
     try {
-      let res = await fetch(`http://localhost:8000/classes/${settingsClass.id}/teacher?teacher_id=${selectedTeacher}`, {
+      let res = await fetch(`https://school-erp-7xl9.onrender.com/classes/${settingsClass.id}/teacher?teacher_id=${selectedTeacher}`, {
         method: "POST",
         headers: getHeaders()
       })
       if (!res.ok) {
-        res = await fetch(`http://localhost:8000/classes/${settingsClass.id}/teacher`, {
+        res = await fetch(`https://school-erp-7xl9.onrender.com/classes/${settingsClass.id}/teacher`, {
           method: "POST",
           headers: getHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({ teacher_id: parseInt(selectedTeacher) })
@@ -228,7 +228,7 @@ const ClassesManager = () => {
   const handleEnrollStudents = async (e) => {
     e.preventDefault()
     try {
-      const res = await fetch(`http://localhost:8000/classes/${settingsClass.id}/assign-section`, {
+      const res = await fetch(`https://school-erp-7xl9.onrender.com/classes/${settingsClass.id}/assign-section`, {
         method: "POST",
         headers: getHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
@@ -240,7 +240,7 @@ const ClassesManager = () => {
         alert("Students assigned to section successfully")
         fetchClasses()
         
-        const studentsRes = await fetch(`http://localhost:8000/classes/grade/${settingsClass.grade}/students`, {
+        const studentsRes = await fetch(`https://school-erp-7xl9.onrender.com/classes/grade/${settingsClass.grade}/students`, {
           headers: getHeaders()
         })
         if (studentsRes.ok) {
