@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, Integer, String, Text, Enum, ForeignKey, Table, UniqueConstraint
+from sqlalchemy import Boolean, Column, Integer, String, Text, LargeBinary, Enum, ForeignKey, Table, UniqueConstraint
 from sqlalchemy.orm import relationship
 from .database import Base
 import enum
@@ -329,3 +329,13 @@ class WebsiteConfig(Base):
     key = Column(String, unique=True, index=True, nullable=False)
     value = Column(Text, nullable=False)
     updated_at = Column(String, nullable=True, default=lambda: datetime.utcnow().isoformat())
+
+
+class WebsiteMediaAsset(Base):
+    __tablename__ = "website_media_assets"
+    id = Column(Integer, primary_key=True, index=True)
+    filename = Column(String, unique=True, index=True, nullable=False)
+    content_type = Column(String, nullable=False, default="application/octet-stream")
+    data = Column(LargeBinary, nullable=False)
+    size_bytes = Column(Integer, nullable=False, default=0)
+    created_at = Column(String, nullable=True, default=lambda: datetime.utcnow().isoformat())

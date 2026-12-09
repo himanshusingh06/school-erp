@@ -1,10 +1,12 @@
 from fastapi import FastAPI, Depends, HTTPException, status, Header, UploadFile, File, Form, Body
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from typing import List, Optional
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
-from datetime import timedelta
+from datetime import datetime, timedelta
 from fastapi.middleware.cors import CORSMiddleware
+import mimetypes
 import os
 import re
 import time
@@ -16,6 +18,7 @@ from app import models, schemas, crud, auth
 from app.database import engine, get_db
 
 models.Base.metadata.create_all(bind=engine)
+crud.ensure_website_schema(engine)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MEDIA_DIR = os.path.join(BASE_DIR, "media")
@@ -36,8 +39,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-app.mount("/media", StaticFiles(directory=MEDIA_DIR), name="media")
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 
@@ -708,7 +709,7 @@ def _resolve_media_path(media_url: str) -> Optional[str]:
     return candidate
 
 
-def _scan_media_library() -> List[dict]:
+def _scan_media_library(db: Optional[Session] = None) -> List[dict]:
     items = []
     # Scan curated website folder and top-level backend/media library
     scan_targets = [
@@ -744,10 +745,80 @@ def _scan_media_library() -> List[dict]:
                 "size_bytes": os.path.getsize(fpath),
                 "source": source_label,
             })
+
+    if db is not None:
+        for asset in db.query(models.WebsiteMediaAsset).order_by(models.WebsiteMediaAsset.id.desc()).all():
+            rel_path = f"website/uploads/{asset.filename}"
+            media_url = f"/media/{quote(rel_path, safe='/')}"
+            if media_url in seen_urls:
+                continue
+            seen_urls.add(media_url)
+            ext = os.path.splitext(asset.filename)[1].lower()
+            mtype = "video" if ext in ALLOWED_VIDEO_EXTS else "image"
+            items.append({
+                "filename": asset.filename,
+                "relative_path": rel_path,
+                "media_url": media_url,
+                "media_type": mtype,
+                "size_bytes": asset.size_bytes or 0,
+                "source": "uploads",
+            })
     return items
 
 
-def _save_uploaded_media(upload: UploadFile, rotate_deg: int = 0) -> dict:
+def _upsert_media_asset(db: Session, stored_name: str, file_path: str):
+    with open(file_path, "rb") as f:
+        raw = f.read()
+    ctype, _ = mimetypes.guess_type(stored_name)
+    ctype = ctype or "application/octet-stream"
+    existing = db.query(models.WebsiteMediaAsset).filter(
+        models.WebsiteMediaAsset.filename == stored_name
+    ).first()
+    if existing:
+        existing.data = raw
+        existing.content_type = ctype
+        existing.size_bytes = len(raw)
+    else:
+        db.add(models.WebsiteMediaAsset(
+            filename=stored_name,
+            content_type=ctype,
+            data=raw,
+            size_bytes=len(raw),
+            created_at=datetime.utcnow().isoformat(),
+        ))
+    db.commit()
+
+
+def _ensure_upload_on_disk(db: Session, filename: str) -> Optional[str]:
+    safe_name = os.path.basename(filename)
+    if not safe_name or safe_name != filename:
+        return None
+    fpath = os.path.join(WEBSITE_UPLOADS_DIR, safe_name)
+    if os.path.isfile(fpath):
+        return fpath
+    asset = db.query(models.WebsiteMediaAsset).filter(
+        models.WebsiteMediaAsset.filename == safe_name
+    ).first()
+    if not asset:
+        return None
+    os.makedirs(WEBSITE_UPLOADS_DIR, exist_ok=True)
+    with open(fpath, "wb") as out_f:
+        out_f.write(asset.data)
+    return fpath
+
+
+@app.get("/media/website/uploads/{filename}")
+def serve_uploaded_website_media(filename: str, db: Session = Depends(get_db)):
+    fpath = _ensure_upload_on_disk(db, filename)
+    if not fpath:
+        raise HTTPException(status_code=404, detail="Media file not found")
+    return FileResponse(fpath)
+
+
+app.mount("/media", StaticFiles(directory=MEDIA_DIR), name="media")
+
+
+def _save_uploaded_media(db: Session, upload: UploadFile, rotate_deg: int = 0) -> dict:
     orig_name = os.path.basename(upload.filename or "upload")
     stem, ext = os.path.splitext(orig_name)
     ext = ext.lower()
@@ -795,6 +866,8 @@ def _save_uploaded_media(upload: UploadFile, rotate_deg: int = 0) -> dict:
             # If Pillow cannot re-encode (e.g., unusual header), keep raw uploaded bytes
             pass
 
+    _upsert_media_asset(db, stored_name, dest_path)
+
     return {
         "media_url": f"/media/website/uploads/{stored_name}",
         "media_type": media_type,
@@ -828,6 +901,9 @@ def _cleanup_unused_upload(db: Session, media_url: str):
             os.remove(target_path)
         except OSError:
             pass
+    fname = os.path.basename(base_url)
+    db.query(models.WebsiteMediaAsset).filter(models.WebsiteMediaAsset.filename == fname).delete(synchronize_session=False)
+    db.commit()
 
 
 @app.get("/public/website", response_model=schemas.WebsitePayloadResponse)
@@ -846,24 +922,25 @@ def get_admin_website_overview(db: Session = Depends(get_db), ctx = Depends(get_
         "settings": crud.get_website_settings(db),
         "posts": crud.get_website_posts(db, include_unpublished=True),
         "cards": crud.get_website_cards(db, include_unpublished=True),
-        "media_library": _scan_media_library(),
+        "media_library": _scan_media_library(db),
     }
 
 
 @app.get("/admin/website/media-library", response_model=List[schemas.MediaLibraryFile])
-def list_media_library(ctx = Depends(get_session_context)):
+def list_media_library(db: Session = Depends(get_db), ctx = Depends(get_session_context)):
     _require_admin(ctx)
-    return _scan_media_library()
+    return _scan_media_library(db)
 
 
 @app.post("/admin/website/upload", response_model=schemas.MediaUploadResponse)
 def upload_website_media(
     file: UploadFile = File(...),
     rotate_deg: int = Form(0),
+    db: Session = Depends(get_db),
     ctx = Depends(get_session_context),
 ):
     _require_admin(ctx)
-    return _save_uploaded_media(file, rotate_deg=rotate_deg)
+    return _save_uploaded_media(db, file, rotate_deg=rotate_deg)
 
 
 @app.post("/admin/website/posts", response_model=schemas.WebsitePostResponse)
@@ -919,8 +996,26 @@ def rotate_website_post_image(
         raise HTTPException(status_code=400, detail="Only images can be rotated")
 
     fpath = _resolve_media_path(post.media_url)
+    base_path = urlparse(post.media_url).path
+    if base_path.startswith("/media/website/uploads/"):
+        _ensure_upload_on_disk(db, os.path.basename(base_path))
+
     if not fpath or not os.path.isfile(fpath):
         raise HTTPException(status_code=404, detail="Image file not found on server")
+
+    uploads_root = os.path.realpath(WEBSITE_UPLOADS_DIR)
+    is_upload = os.path.commonpath([uploads_root, fpath]) == uploads_root
+
+    if is_upload:
+        dest_path = fpath
+        stored_name = os.path.basename(fpath)
+        next_base_url = base_path
+    else:
+        stem, ext = os.path.splitext(os.path.basename(fpath))
+        safe_stem = re.sub(r"[^A-Za-z0-9_-]+", "-", stem).strip("-") or "rotated"
+        stored_name = f"{safe_stem[:40]}-{uuid.uuid4().hex[:8]}{ext.lower()}"
+        dest_path = os.path.join(WEBSITE_UPLOADS_DIR, stored_name)
+        next_base_url = f"/media/website/uploads/{stored_name}"
 
     with Image.open(fpath) as im:
         im = ImageOps.exif_transpose(im)
@@ -930,13 +1025,13 @@ def rotate_website_post_image(
             im = im.transpose(Image.ROTATE_180)
         else:
             im = im.transpose(Image.ROTATE_270)
-        ext = os.path.splitext(fpath)[1].lower()
+        ext = os.path.splitext(dest_path)[1].lower()
         if ext in (".jpg", ".jpeg") and im.mode not in ("RGB", "L"):
             im = im.convert("RGB")
-        im.save(fpath, quality=92, optimize=True)
+        im.save(dest_path, quality=92, optimize=True)
 
-    base_path = urlparse(post.media_url).path
-    new_url = f"{base_path}?v={int(time.time() * 1000)}"
+    _upsert_media_asset(db, stored_name, dest_path)
+    new_url = f"{next_base_url}?v={int(time.time() * 1000)}"
     return crud.update_website_post(db, post_id, schemas.WebsitePostUpdate(media_url=new_url))
 
 

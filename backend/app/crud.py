@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import func, or_
+from sqlalchemy import func, or_, inspect, text
+from sqlalchemy.exc import IntegrityError
 from datetime import datetime
 from fastapi import HTTPException
 from . import models, schemas
@@ -43,10 +44,43 @@ def update_user(db: Session, user_id: int, user_update: schemas.UserUpdate):
 
 def delete_user(db: Session, user_id: int):
     db_user = db.query(models.User).filter(models.User.id == user_id).first()
-    if db_user:
+    if not db_user:
+        return None
+    try:
+        db.query(models.ClassRoom).filter(models.ClassRoom.class_teacher_id == user_id).update(
+            {"class_teacher_id": None}, synchronize_session=False
+        )
+        db.query(models.TeacherClassSubject).filter(models.TeacherClassSubject.teacher_id == user_id).delete(synchronize_session=False)
+        db.query(models.TimetableSlot).filter(models.TimetableSlot.teacher_id == user_id).delete(synchronize_session=False)
+        db.query(models.Assignment).filter(models.Assignment.teacher_id == user_id).delete(synchronize_session=False)
+        db.query(models.TeacherProfile).filter(models.TeacherProfile.user_id == user_id).delete(synchronize_session=False)
+
+        parent_prof = db.query(models.ParentProfile).filter(models.ParentProfile.user_id == user_id).first()
+        if parent_prof:
+            db.query(models.StudentProfile).filter(models.StudentProfile.parent_id == parent_prof.id).update(
+                {"parent_id": None}, synchronize_session=False
+            )
+            db.delete(parent_prof)
+
+        student_prof = db.query(models.StudentProfile).filter(models.StudentProfile.user_id == user_id).first()
+        if student_prof:
+            db.query(models.StudentSessionEnrollment).filter(models.StudentSessionEnrollment.student_profile_id == student_prof.id).delete(synchronize_session=False)
+            db.query(models.AttendanceRecord).filter(models.AttendanceRecord.student_profile_id == student_prof.id).delete(synchronize_session=False)
+            db.query(models.Mark).filter(models.Mark.student_profile_id == student_prof.id).delete(synchronize_session=False)
+            for fee_rec in db.query(models.FeeRecord).filter(models.FeeRecord.student_profile_id == student_prof.id).all():
+                db.query(models.FeePayment).filter(models.FeePayment.fee_record_id == fee_rec.id).delete(synchronize_session=False)
+                db.delete(fee_rec)
+            db.delete(student_prof)
+
         db.delete(db_user)
         db.commit()
-    return db_user
+        return db_user
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail="Cannot delete user because existing notices or exam records still reference them. Deactivate the user instead.",
+        )
 
 def get_classes(db: Session, session_id: Optional[int] = None, skip: int = 0, limit: int = 100):
     query = db.query(models.ClassRoom)
@@ -76,10 +110,35 @@ def update_class(db: Session, class_id: int, class_update: schemas.ClassRoomUpda
 
 def delete_class(db: Session, class_id: int):
     db_class = db.query(models.ClassRoom).filter(models.ClassRoom.id == class_id).first()
-    if db_class:
+    if not db_class:
+        return None
+    try:
+        db.query(models.StudentProfile).filter(models.StudentProfile.class_id == class_id).update(
+            {"class_id": None}, synchronize_session=False
+        )
+        db.query(models.TeacherProfile).filter(models.TeacherProfile.class_id == class_id).update(
+            {"class_id": None}, synchronize_session=False
+        )
+        db.query(models.Subject).filter(models.Subject.class_id == class_id).update(
+            {"class_id": None}, synchronize_session=False
+        )
+        db.query(models.StudentSessionEnrollment).filter(models.StudentSessionEnrollment.class_id == class_id).update(
+            {"class_id": None}, synchronize_session=False
+        )
+        db.query(models.TimetableSlot).filter(models.TimetableSlot.class_id == class_id).delete(synchronize_session=False)
+        db.query(models.TeacherClassSubject).filter(models.TeacherClassSubject.class_id == class_id).delete(synchronize_session=False)
+        db.query(models.Assignment).filter(models.Assignment.class_id == class_id).delete(synchronize_session=False)
+        db.query(models.ExamTimetable).filter(models.ExamTimetable.class_id == class_id).delete(synchronize_session=False)
+
+        for cfg in db.query(models.ClassFeeConfig).filter(models.ClassFeeConfig.class_id == class_id).all():
+            delete_class_fee_config(db, cfg.id)
+
         db.delete(db_class)
         db.commit()
-    return db_class
+        return db_class
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Cannot delete class while dependent academic records exist.")
 
 def link_parent_to_student(db: Session, student_id: int, parent_data: schemas.ParentLinkCreate):
     parent_user = db.query(models.User).filter(models.User.email == parent_data.email).first()
@@ -672,10 +731,19 @@ def get_subjects(db: Session, session_id: Optional[int] = None):
 
 def delete_subject(db: Session, subject_id: int):
     sub = db.query(models.Subject).filter(models.Subject.id == subject_id).first()
-    if sub:
+    if not sub:
+        return None
+    try:
+        db.query(models.TimetableSlot).filter(models.TimetableSlot.subject_id == subject_id).delete(synchronize_session=False)
+        db.query(models.TeacherClassSubject).filter(models.TeacherClassSubject.subject_id == subject_id).delete(synchronize_session=False)
+        db.query(models.ExamTimetable).filter(models.ExamTimetable.subject_id == subject_id).delete(synchronize_session=False)
+        db.query(models.Mark).filter(models.Mark.subject_id == subject_id).delete(synchronize_session=False)
         db.delete(sub)
         db.commit()
-    return sub
+        return sub
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Cannot delete subject while dependent exam/marks records exist.")
 
 def create_timetable_slot(db: Session, slot: schemas.TimetableSlotCreate, session_id: int):
     db_slot = models.TimetableSlot(
@@ -971,10 +1039,16 @@ def update_class_fee_config(db: Session, config_id: int, config_data: schemas.Cl
 def delete_class_fee_config(db: Session, config_id: int):
     db_config = db.query(models.ClassFeeConfig).filter(models.ClassFeeConfig.id == config_id).first()
     if db_config:
-        db.query(models.FeeRecord).filter(
+        pending_records = db.query(models.FeeRecord).filter(
             models.FeeRecord.class_fee_config_id == config_id,
             models.FeeRecord.status == "Pending"
-        ).delete()
+        ).all()
+        for rec in pending_records:
+            db.query(models.FeePayment).filter(models.FeePayment.fee_record_id == rec.id).delete(synchronize_session=False)
+            db.delete(rec)
+        db.query(models.FeeRecord).filter(
+            models.FeeRecord.class_fee_config_id == config_id
+        ).update({"class_fee_config_id": None}, synchronize_session=False)
         db.delete(db_config)
         db.commit()
     return db_config
@@ -1145,6 +1219,19 @@ def get_admission_inquiries(db: Session, skip: int = 0, limit: int = 100):
 
 
 # ─── Website CMS CRUD & Arrangement ──────────────────────────────────────
+
+def ensure_website_schema(db_engine) -> None:
+    inspector = inspect(db_engine)
+    if inspector.has_table("website_posts"):
+        cols = {c["name"] for c in inspector.get_columns("website_posts")}
+        required_cols = {"media_url", "section", "position", "card_size", "is_published", "show_in_gallery"}
+        if not required_cols.issubset(cols):
+            models.WebsitePost.__table__.drop(bind=db_engine, checkfirst=True)
+            models.WebsitePost.__table__.create(bind=db_engine, checkfirst=True)
+            if inspector.has_table("website_config"):
+                with db_engine.begin() as conn:
+                    conn.execute(text("DELETE FROM website_config WHERE key = 'website_initialized'"))
+
 
 def _merge_site_settings(stored: Optional[dict]) -> dict:
     merged = copy.deepcopy(DEFAULT_SITE_SETTINGS)
