@@ -85,7 +85,7 @@ export function AppSidebar({ role, onLogout }) {
         <div className="flex items-center gap-3 px-3 py-4 border-b border-slate-100">
           <Link to="/" className="flex items-center gap-2.5 group min-w-0" title="Go to School Website">
             <img
-              src="/school-logo.png"
+              src="/Savarkar vidyamandir_logo.png"
               alt="Savarkar Vidya Mandir Crest"
               className="h-9 w-9 rounded-full object-cover border-2 border-amber-400/50 shadow-xs shrink-0 group-hover:scale-105 transition-transform"
             />

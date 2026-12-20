@@ -2,8 +2,9 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   LogIn, Menu, X, ArrowLeft, Mail, Lock, Eye, EyeOff,
-  AlertCircle, CheckCircle2, Shield, Star, Phone, MapPin, Clock, Home
+  AlertCircle, Shield, Star, Phone, MapPin, Clock, Home
 } from "lucide-react";
+import { InstagramIcon } from "./SocialIcons";
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -84,7 +85,7 @@ const Login = () => {
             {/* School Crest Logo & Title */}
             <Link to="/" className="flex items-center gap-3 cursor-pointer group shrink-0" title="Return to Home">
               <img
-                src="/school-logo.png"
+                src="/Savarkar vidyamandir_logo.png"
                 alt="Savarkar Vidya Mandir Crest"
                 className="h-11 w-11 rounded-full object-cover border-2 border-accent/60 shadow-md group-hover:scale-105 transition-transform"
               />
@@ -143,7 +144,7 @@ const Login = () => {
       >
         <div className="flex flex-col h-full overflow-y-auto px-6 pb-20">
           <div className="flex items-center gap-3 mb-8 pt-2">
-            <img src="/school-logo.png" alt="Logo" className="h-12 w-12 rounded-full border-2 border-accent/50" />
+            <img src="/Savarkar vidyamandir_logo.png" alt="Logo" className="h-12 w-12 rounded-full border-2 border-accent/50" />
             <div>
               <h2 className="font-heading text-lg font-bold text-white">Savarkar Vidya Mandir</h2>
               <p className="text-[10px] tracking-widest text-accent/80 uppercase">Mahendru, Patna</p>
@@ -198,7 +199,7 @@ const Login = () => {
             <div className="inline-block relative animate-float">
               <div className="absolute -inset-1 rounded-full bg-gradient-to-r from-accent to-amber-300 blur-sm opacity-50"></div>
               <img
-                src="/school-logo.png"
+                src="/Savarkar vidyamandir_logo.png"
                 alt="Savarkar Vidya Mandir Crest"
                 className="relative h-20 w-20 rounded-full mx-auto object-cover border-2 border-accent shadow-2xl bg-navy-dark"
               />
@@ -351,7 +352,7 @@ const Login = () => {
             {/* School Info */}
             <div className="space-y-4">
               <div className="flex items-center gap-3">
-                <img src="/school-logo.png" alt="Logo" className="h-10 w-10 rounded-full border border-accent/40" />
+                <img src="/Savarkar vidyamandir_logo.png" alt="Logo" className="h-10 w-10 rounded-full border border-accent/40" />
                 <h3 className="font-heading text-lg font-bold text-white">
                   Savarkar<br />Vidya Mandir
                 </h3>
@@ -390,18 +391,37 @@ const Login = () => {
             <div>
               <h4 className="text-accent font-bold uppercase tracking-[0.2em] text-xs mb-4">Campus Helpdesk</h4>
               <div className="space-y-2 text-xs text-white/60">
+                <p className="flex items-start gap-2">
+                  <Phone className="h-3.5 w-3.5 text-accent shrink-0 mt-0.5" />
+                  <span className="flex flex-wrap gap-x-2 gap-y-0.5">
+                    <a href="tel:9939477699" className="hover:text-accent transition-colors">9939477699</a>
+                    <a href="tel:9798993006" className="hover:text-accent transition-colors">9798993006</a>
+                    <a href="tel:9234182288" className="hover:text-accent transition-colors">9234182288</a>
+                  </span>
+                </p>
                 <p className="flex items-center gap-2">
-                  <Phone className="h-3.5 w-3.5 text-accent shrink-0" />
-                  <span>+91 9939477699, 7257969945</span>
+                  <Mail className="h-3.5 w-3.5 text-accent shrink-0" />
+                  <a href="mailto:Savarkarvidyamandir2@gmail.com" className="hover:text-accent transition-colors break-all">
+                    Savarkarvidyamandir2@gmail.com
+                  </a>
+                </p>
+                <p className="flex items-center gap-2">
+                  <InstagramIcon className="h-3.5 w-3.5 text-accent shrink-0" />
+                  <a href="https://instagram.com/Savarkar_vidya_mandir" target="_blank" rel="noopener noreferrer" className="hover:text-accent transition-colors">
+                    @Savarkar_vidya_mandir
+                  </a>
                 </p>
                 <p className="flex items-center gap-2">
                   <Clock className="h-3.5 w-3.5 text-accent shrink-0" />
                   <span>8:00 AM – 2:00 PM (Mon–Sat)</span>
                 </p>
-                <p className="flex items-center gap-2">
-                  <MapPin className="h-3.5 w-3.5 text-accent shrink-0" />
-                  <span>Mahendru, Patna - 800006</span>
-                </p>
+                <div className="flex items-start gap-2">
+                  <MapPin className="h-3.5 w-3.5 text-accent shrink-0 mt-0.5" />
+                  <div className="space-y-0.5">
+                    <p><strong>Branch 1:</strong> Mahendru, Patna, Bihar — 800006</p>
+                    <p><strong>Branch 2:</strong> Ghagha Ghat, Malaria Office, Dr. Manjubala Lane, Patna 800006</p>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

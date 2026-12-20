@@ -1512,8 +1512,26 @@ const WebsiteManager = () => {
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">Campus Address</label>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Branch 1 Address (Primary)</label>
                     <Input value={settings.school_address || ""} onChange={(e) => setSettings({ ...settings, school_address: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Branch 2 Address</label>
+                    <Input value={settings.branch_2_address || ""} onChange={(e) => setSettings({ ...settings, branch_2_address: e.target.value })} />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Contact Email</label>
+                      <Input value={settings.contact_email || ""} onChange={(e) => setSettings({ ...settings, contact_email: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Instagram Handle</label>
+                      <Input value={settings.instagram_handle || ""} onChange={(e) => setSettings({ ...settings, instagram_handle: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Instagram URL</label>
+                      <Input value={settings.instagram_url || ""} onChange={(e) => setSettings({ ...settings, instagram_url: e.target.value })} />
+                    </div>
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     <div>

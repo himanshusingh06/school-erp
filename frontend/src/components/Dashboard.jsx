@@ -15,7 +15,7 @@ const DashboardHeader = ({ user }) => {
         <SidebarTrigger className="text-slate-500 hover:text-slate-900 shrink-0" />
         <Link to="/" className="flex items-center gap-2.5 min-w-0 group" title="Savarkar Vidya Mandir - Visit Public Website">
           <img
-            src="/school-logo.png"
+            src="/Savarkar vidyamandir_logo.png"
             alt="Savarkar Vidya Mandir Crest"
             className="h-8 w-8 rounded-full border border-amber-400/50 object-cover shadow-2xs shrink-0 group-hover:scale-105 transition-transform"
           />

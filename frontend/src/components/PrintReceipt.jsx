@@ -95,7 +95,7 @@ const PrintReceipt = ({ student, payment, feeRecord, onClose }) => {
         <div className="flex flex-col items-center text-center border-b pb-6 border-slate-100">
           <div className="flex items-center gap-3 mb-2">
             <img
-              src="/school-logo.png"
+              src="/Savarkar vidyamandir_logo.png"
               alt="Savarkar Vidya Mandir Crest"
               className="h-12 w-12 rounded-full object-cover border-2 border-amber-400/50 shadow-xs"
             />

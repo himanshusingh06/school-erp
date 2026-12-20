@@ -3,15 +3,18 @@ import { useNavigate } from "react-router-dom";
 import {
   LogIn, LayoutDashboard, Menu, X, ArrowRight, ChevronDown, ChevronLeft, ChevronRight,
   Target, BookOpen, Heart, Monitor, Flag, Users, Star,
-  MapPin, Phone, Clock, Send, CheckCircle2,
+  MapPin, Phone, Clock, Mail, Send, CheckCircle2,
   Trophy, Leaf, Book, Quote, FlaskConical, Award, Sparkles, GraduationCap,
   Play, Maximize2, FileText, Camera, Film
 } from "lucide-react";
+import { InstagramIcon } from "./SocialIcons";
 import {
   API_BASE,
   resolveMediaUrl,
   getFocalClass,
   DEFAULT_SITE_SETTINGS,
+  DEFAULT_WEBSITE_POSTS,
+  DEFAULT_WEBSITE_CARDS,
 } from "../lib/websiteConfig";
 
 const ICON_MAP = {
@@ -22,19 +25,32 @@ const ICON_MAP = {
 const getIconComponent = (name, fallback = BookOpen) => ICON_MAP[name] || fallback;
 
 // ─── Intersection Observer hook ────────────────────────────────────
-function useInView(threshold = 0.02) {
+function useInView(threshold = 0.01) {
   const [ref, setRef] = useState(null);
   const [inView, setInView] = useState(false);
   useEffect(() => {
     if (!ref) return;
+    const checkVisible = () => {
+      const rect = ref.getBoundingClientRect();
+      if (rect.top <= window.innerHeight + 80) {
+        setInView(true);
+        return true;
+      }
+      return false;
+    };
+    if (checkVisible()) return;
     const obs = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) {
+      if (e.isIntersecting || e.boundingClientRect.top <= window.innerHeight + 80) {
         setInView(true);
         obs.unobserve(e.target);
       }
     }, { threshold });
     obs.observe(ref);
-    return () => { if (ref) obs.disconnect(); };
+    const fallbackTimer = setTimeout(() => setInView(true), 1200);
+    return () => {
+      clearTimeout(fallbackTimer);
+      obs.disconnect();
+    };
   }, [ref, threshold]);
   return [setRef, inView];
 }
@@ -192,8 +208,8 @@ const LandingPage = () => {
 
   // Live CMS state
   const [settings, setSettings] = useState(DEFAULT_SITE_SETTINGS);
-  const [posts, setPosts] = useState([]);
-  const [cards, setCards] = useState([]);
+  const [posts, setPosts] = useState(DEFAULT_WEBSITE_POSTS);
+  const [cards, setCards] = useState(DEFAULT_WEBSITE_CARDS);
 
   // Interactive UI states
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
@@ -433,7 +449,7 @@ const LandingPage = () => {
             {/* Logo */}
             <div className="flex items-center gap-3 cursor-pointer shrink-0" onClick={() => scrollTo("home")}>
               <img
-                src="/school-logo.png"
+                src="/Savarkar vidyamandir_logo.png"
                 alt="Savarkar Vidya Mandir Crest"
                 className={`rounded-full object-cover border-2 border-accent/50 shadow-md transition-all duration-300 ${
                   scrolled ? "h-10 w-10" : "h-11 w-11"
@@ -499,7 +515,7 @@ const LandingPage = () => {
       }`} style={{ paddingTop: "4.5rem" }}>
         <div className="flex flex-col h-full overflow-y-auto px-6 pb-20">
           <div className="flex items-center gap-3 mb-6 pt-4">
-            <img src="/school-logo.png" alt="Logo" className="h-12 w-12 rounded-full border-2 border-accent/40" />
+            <img src="/Savarkar vidyamandir_logo.png" alt="Logo" className="h-12 w-12 rounded-full border-2 border-accent/40" />
             <div>
               <h2 className="font-heading text-lg font-bold text-white">{settings.school_name}</h2>
               <p className="text-[10px] tracking-widest text-accent/70 uppercase">{settings.school_location}</p>
@@ -547,7 +563,7 @@ const LandingPage = () => {
               <div className="lg:col-span-7 text-center lg:text-left space-y-6 animate-fade-in-up">
                 <div className="flex items-center justify-center lg:justify-start gap-4">
                   <img
-                    src="/school-logo.png"
+                    src="/Savarkar vidyamandir_logo.png"
                     alt="School Crest"
                     className="w-16 h-16 md:w-20 md:h-20 rounded-full border-2 border-accent/60 shadow-xl animate-float"
                   />
@@ -676,7 +692,7 @@ const LandingPage = () => {
                 <div className="grid grid-cols-2 gap-5 pt-4">
                   {[
                     { label: "Affiliation", value: settings.affiliation },
-                    { label: "Location", value: settings.school_location },
+                    { label: "Campuses", value: settings.school_location || "Mahendru & Ghagha Ghat, Patna" },
                     { label: "Classes", value: settings.grades_range },
                     { label: "RTPS Code", value: settings.rtps_code }
                   ].map((f, i) => (
@@ -685,6 +701,22 @@ const LandingPage = () => {
                       <p className="font-heading font-semibold text-navy text-[15px]">{f.value}</p>
                     </div>
                   ))}
+                </div>
+
+                {/* Both Campus Branches */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                  <div className="bg-warm-white p-3.5 rounded-xl border border-accent/30 shadow-2xs">
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-accent-hover mb-1">
+                      <MapPin className="w-3 h-3 text-accent" /> Branch 1 (Primary)
+                    </span>
+                    <p className="text-xs text-navy/75 leading-relaxed">{settings.school_address || DEFAULT_SITE_SETTINGS.school_address}</p>
+                  </div>
+                  <div className="bg-warm-white p-3.5 rounded-xl border border-accent/30 shadow-2xs">
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-accent-hover mb-1">
+                      <MapPin className="w-3 h-3 text-accent" /> Branch 2
+                    </span>
+                    <p className="text-xs text-navy/75 leading-relaxed">{settings.branch_2_address || DEFAULT_SITE_SETTINGS.branch_2_address}</p>
+                  </div>
                 </div>
               </div>
 
@@ -748,7 +780,7 @@ const LandingPage = () => {
                       <h3 className="font-heading text-lg font-bold text-white">{settings.principal_name}</h3>
                       <p className="text-xs text-accent uppercase tracking-wider mt-0.5">{settings.principal_designation}</p>
                     </div>
-                    <img src="/school-logo.png" alt="Crest" className="h-10 w-10 rounded-full border border-accent/40 shrink-0" />
+                    <img src="/Savarkar vidyamandir_logo.png" alt="Crest" className="h-10 w-10 rounded-full border border-accent/40 shrink-0" />
                   </div>
                 </div>
 
@@ -1389,32 +1421,93 @@ const LandingPage = () => {
               <SectionHeader eyebrow={settings.contact_eyebrow} heading={settings.contact_heading} />
             </Reveal>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <Reveal delay="delay-100" className="bg-warm-white p-7 text-center rounded-2xl shadow-sm border border-accent-light/60 hover:shadow-lg transition-all duration-300">
-                <div className="w-12 h-12 bg-accent/10 text-accent rounded-full flex items-center justify-center mx-auto mb-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {/* Visit Us — Branch 1 & Branch 2 */}
+              <Reveal delay="delay-100" className="bg-warm-white p-7 text-center rounded-2xl shadow-sm border border-accent-light/60 hover:shadow-lg transition-all duration-300 flex flex-col">
+                <div className="w-12 h-12 bg-accent/10 text-accent rounded-full flex items-center justify-center mx-auto mb-5 shrink-0">
                   <MapPin className="w-5 h-5" />
                 </div>
-                <h4 className="font-bold text-navy mb-2 text-sm">Visit Us</h4>
-                <p className="text-navy/65 text-sm">{settings.school_address}</p>
+                <h4 className="font-bold text-navy mb-3 text-sm">Visit Us</h4>
+                <div className="space-y-3 text-left text-xs sm:text-[13px] text-navy/70 flex-1">
+                  <div className="bg-cream/80 p-3 rounded-xl border border-navy/5">
+                    <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-accent-hover mb-0.5">
+                      Branch 1 (Primary)
+                    </span>
+                    <p className="leading-relaxed text-navy/75">{settings.school_address || DEFAULT_SITE_SETTINGS.school_address}</p>
+                  </div>
+                  <div className="bg-cream/80 p-3 rounded-xl border border-navy/5">
+                    <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-accent-hover mb-0.5">
+                      Branch 2
+                    </span>
+                    <p className="leading-relaxed text-navy/75">{settings.branch_2_address || DEFAULT_SITE_SETTINGS.branch_2_address}</p>
+                  </div>
+                </div>
               </Reveal>
-              <Reveal delay="delay-200" className="bg-warm-white p-7 text-center rounded-2xl shadow-sm border border-accent-light/60 hover:shadow-lg transition-all duration-300">
-                <div className="w-12 h-12 bg-accent/10 text-accent rounded-full flex items-center justify-center mx-auto mb-5">
+
+              {/* Call Us — Clickable tel: links */}
+              <Reveal delay="delay-200" className="bg-warm-white p-7 text-center rounded-2xl shadow-sm border border-accent-light/60 hover:shadow-lg transition-all duration-300 flex flex-col">
+                <div className="w-12 h-12 bg-accent/10 text-accent rounded-full flex items-center justify-center mx-auto mb-5 shrink-0">
                   <Phone className="w-5 h-5" />
                 </div>
-                <h4 className="font-bold text-navy mb-2 text-sm">Call Us</h4>
-                <p className="text-navy/65 text-sm space-y-0.5">
-                  {settings.phone_1 && <span className="block">{settings.phone_1}</span>}
-                  {settings.phone_2 && <span className="block">{settings.phone_2}</span>}
-                  {settings.phone_3 && <span className="block">{settings.phone_3}</span>}
-                </p>
+                <h4 className="font-bold text-navy mb-3 text-sm">Call Us</h4>
+                <div className="space-y-2 text-sm text-navy/70 flex-1 flex flex-col justify-center">
+                  {[settings.phone_1, settings.phone_2, settings.phone_3]
+                    .filter(Boolean)
+                    .map((num, idx) => (
+                      <a
+                        key={idx}
+                        href={`tel:${String(num).replace(/[^+\d]/g, "")}`}
+                        className="inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg bg-cream/70 hover:bg-accent/15 hover:text-navy font-medium transition-colors"
+                      >
+                        <Phone className="w-3.5 h-3.5 text-accent shrink-0" />
+                        <span>{num}</span>
+                      </a>
+                    ))}
+                </div>
               </Reveal>
-              <Reveal delay="delay-300" className="bg-warm-white p-7 text-center rounded-2xl shadow-sm border border-accent-light/60 hover:shadow-lg transition-all duration-300">
-                <div className="w-12 h-12 bg-accent/10 text-accent rounded-full flex items-center justify-center mx-auto mb-5">
+
+              {/* Connect & Email — Mailto & Instagram */}
+              <Reveal delay="delay-300" className="bg-warm-white p-7 text-center rounded-2xl shadow-sm border border-accent-light/60 hover:shadow-lg transition-all duration-300 flex flex-col">
+                <div className="w-12 h-12 bg-accent/10 text-accent rounded-full flex items-center justify-center mx-auto mb-5 shrink-0">
+                  <Mail className="w-5 h-5" />
+                </div>
+                <h4 className="font-bold text-navy mb-3 text-sm">Email &amp; Social</h4>
+                <div className="space-y-3 flex-1 flex flex-col justify-center">
+                  {settings.contact_email && (
+                    <a
+                      href={`mailto:${settings.contact_email}`}
+                      className="flex items-center justify-center gap-1.5 px-2.5 py-2.5 rounded-xl bg-cream/80 hover:bg-accent/15 text-navy/80 hover:text-navy text-[11px] font-medium transition-colors whitespace-nowrap overflow-hidden text-ellipsis"
+                      title={settings.contact_email}
+                    >
+                      <Mail className="w-3.5 h-3.5 text-accent shrink-0" />
+                      <span className="truncate">{settings.contact_email}</span>
+                    </a>
+                  )}
+                  {(settings.instagram_url || settings.instagram_handle) && (
+                    <a
+                      href={settings.instagram_url || "https://instagram.com/Savarkar_vidya_mandir"}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-2 p-2.5 rounded-xl bg-navy text-white hover:bg-navy-light text-xs font-semibold transition-colors shadow-xs"
+                    >
+                      <InstagramIcon className="w-4 h-4 text-accent shrink-0" />
+                      <span>{settings.instagram_handle || "@Savarkar_vidya_mandir"}</span>
+                    </a>
+                  )}
+                </div>
+              </Reveal>
+
+              {/* Working Hours */}
+              <Reveal delay="delay-400" className="bg-warm-white p-7 text-center rounded-2xl shadow-sm border border-accent-light/60 hover:shadow-lg transition-all duration-300 flex flex-col">
+                <div className="w-12 h-12 bg-accent/10 text-accent rounded-full flex items-center justify-center mx-auto mb-5 shrink-0">
                   <Clock className="w-5 h-5" />
                 </div>
-                <h4 className="font-bold text-navy mb-2 text-sm">Working Hours</h4>
-                <p className="text-navy/65 text-sm">{settings.working_days}</p>
-                <p className="text-accent font-bold text-sm mt-0.5">{settings.working_hours}</p>
+                <h4 className="font-bold text-navy mb-3 text-sm">Working Hours</h4>
+                <div className="flex-1 flex flex-col justify-center">
+                  <p className="text-navy/70 text-sm font-medium">{settings.working_days}</p>
+                  <p className="text-accent-hover font-bold text-base mt-1">{settings.working_hours}</p>
+                  <p className="text-xs text-navy/45 mt-2">Campus Office &amp; Inquiries Open</p>
+                </div>
               </Reveal>
             </div>
           </div>
@@ -1427,10 +1520,33 @@ const LandingPage = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
             <div className="space-y-5">
               <div className="flex items-center gap-3">
-                <img src="/school-logo.png" alt="Logo" className="h-10 w-10 rounded-full border border-accent/30" />
+                <img src="/Savarkar vidyamandir_logo.png" alt="Logo" className="h-10 w-10 rounded-full border border-accent/30" />
                 <h3 className="font-heading text-lg font-bold text-white">{settings.school_name}</h3>
               </div>
-              <p className="text-white/50 text-sm leading-relaxed">{settings.footer_tagline}</p>
+              <p className="text-white/55 text-sm leading-relaxed">{settings.footer_tagline}</p>
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                {(settings.instagram_url || settings.instagram_handle) && (
+                  <a
+                    href={settings.instagram_url || "https://instagram.com/Savarkar_vidya_mandir"}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-accent text-white/80 hover:text-navy text-xs font-semibold transition-colors border border-white/10"
+                  >
+                    <InstagramIcon className="w-3.5 h-3.5 text-accent group-hover:text-navy shrink-0 transition-colors" />
+                    <span>{settings.instagram_handle || "@Savarkar_vidya_mandir"}</span>
+                  </a>
+                )}
+                {settings.contact_email && (
+                  <a
+                    href={`mailto:${settings.contact_email}`}
+                    aria-label="Email Savarkar Vidya Mandir"
+                    className="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-accent text-white/80 hover:text-navy text-xs font-semibold transition-colors border border-white/10"
+                  >
+                    <Mail className="w-3.5 h-3.5 text-accent group-hover:text-navy shrink-0 transition-colors" />
+                    <span>Email Us</span>
+                  </a>
+                )}
+              </div>
             </div>
 
             <div>
@@ -1466,9 +1582,36 @@ const LandingPage = () => {
 
             <div>
               <h4 className="text-accent font-bold uppercase tracking-[0.2em] text-xs mb-5">Campus Contact</h4>
-              <div className="text-white/50 text-xs space-y-1.5">
-                <p>{settings.phone_1}</p>
-                <p>{settings.school_address}</p>
+              <div className="text-white/60 text-xs space-y-2.5">
+                <div>
+                  <span className="text-accent/90 font-semibold block">Branch 1:</span>
+                  <span>{settings.school_address || DEFAULT_SITE_SETTINGS.school_address}</span>
+                </div>
+                <div>
+                  <span className="text-accent/90 font-semibold block">Branch 2:</span>
+                  <span>{settings.branch_2_address || DEFAULT_SITE_SETTINGS.branch_2_address}</span>
+                </div>
+                <div className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5">
+                  {[settings.phone_1, settings.phone_2, settings.phone_3]
+                    .filter(Boolean)
+                    .map((num, idx) => (
+                      <a
+                        key={idx}
+                        href={`tel:${String(num).replace(/[^+\d]/g, "")}`}
+                        className="hover:text-accent transition-colors underline decoration-white/20"
+                      >
+                        {num}
+                      </a>
+                    ))}
+                </div>
+                {settings.contact_email && (
+                  <a
+                    href={`mailto:${settings.contact_email}`}
+                    className="block hover:text-accent transition-colors break-all"
+                  >
+                    {settings.contact_email}
+                  </a>
+                )}
                 <p className="text-accent/80 pt-1">RTPS: {settings.rtps_code}</p>
               </div>
             </div>

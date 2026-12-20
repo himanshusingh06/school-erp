@@ -135,7 +135,7 @@ const DashboardOverview = () => {
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <img
-              src="/school-logo.png"
+              src="/Savarkar vidyamandir_logo.png"
               alt="Savarkar Vidya Mandir"
               className="h-16 w-16 rounded-full object-cover border-2 border-amber-400/60 shadow-lg bg-white/10 shrink-0"
             />
